@@ -115,3 +115,19 @@ test('le bureau est prévenu avant l’ouverture, et le nom corrigé dans la fic
   assert.deepEqual((await page(open, voter)).candidates.map((c) => c.name), ['محمد']);
   assert.deepEqual((await page(open)).unprintable, ['محمد']);
 });
+
+test('homonymes : numéro de chaque candidature dans le PDF et dans les nouvelles empreintes', async () => {
+  const r = minutes(['Alpha Bah', 'Alpha Bah']);
+  const [a, b] = r.positions[0].candidates;
+  a.id = 41;
+  b.id = 73;
+  const v2 = { ...election, fingerprint_version: 2 };
+  const lines = (await read(await buildMinutes(v2, r, 'fr'))).map((l) => l.text);
+  assert.ok(lines.some((l) => l.includes('#41 · Alpha Bah 9 voix')), lines.join('\n'));
+  assert.ok(lines.some((l) => l.includes('#73 · Alpha Bah 8 voix')));
+  const archived = fingerprint(election, r);
+  const current = fingerprint(v2, r);
+  [a.id, b.id] = [b.id, a.id];
+  assert.equal(fingerprint(election, r), archived);
+  assert.notEqual(fingerprint(v2, r), current);
+});

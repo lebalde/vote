@@ -62,8 +62,7 @@ Si cette part de confiance n'est pas acceptée, il faut voter sur papier.
 - [ ] Membres prévenus de voter tôt : aucun vote n'est accepté après l'heure de clôture
 - [ ] Personne joignable pendant tout le vote : ________________________________
 - [ ] Empreinte SHA-256 de l'archive installée, la même que celle de l'audit : ________________________________
-- [ ] Alertes connues de `npm audit` (modérées, sur `glob`, utilisé par `exceljs` pour une fonction que l'application n'emploie pas) : décision
-      écrite, par exemple « acceptées en l'état, aucune mise à jour des dépendances avant la fin des recours » : ________________________________
+- [ ] Exécuter `npm audit --omit=dev`, examiner les alertes et les versions dépréciées puis consigner la décision du bureau. ________________________________
 - [ ] Version et réglages gelés dès cette validation : aucune mise à jour jusqu'à la fin des recours
 
 ## 5. Après la clôture

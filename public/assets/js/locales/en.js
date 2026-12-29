@@ -1,6 +1,11 @@
 // Traduction anglaise de l'interface. Clé = texte français exact ; {nom} = partie variable.
 // Un texte absent reste en français : le test « i18n » signale toute clé oubliée.
 export default {
+  'Connexion non conservée. Ouvrez le site dans un nouvel onglet et autorisez les cookies de ce site.': 'Session not saved. Open the site in a new tab and allow cookies for this site.',
+  'Filtrer les scrutins': 'Filter elections',
+  'Voir les résultats': 'View results',
+  'Ouvrir le scrutin': 'Open election',
+  'Postes remplis : {n} / {total}': 'Positions completed: {n} / {total}',
   'Facultatif pour voter, indispensable pour être candidat (au moins {n} mois à l’ouverture du vote).': 'Optional for voting, required to stand as a candidate (at least {n} months when voting opens).',
   'non renseignée': 'not provided',
   // ---------- Général, navigation ----------
@@ -276,14 +281,16 @@ export default {
   '{p} %': '{p}%',
   'Aucun candidat.': 'No candidates.',
   'Plusieurs choix possibles par bulletin : le total des pourcentages peut dépasser 100 %.': 'Several choices per ballot are possible: percentages may add up to more than 100%.',
-  'Organiser un second tour pour « {title} »': 'Organise a run-off for “{title}”',
-  'Créer le second tour': 'Create the run-off',
+  'Organiser un tour de départage pour « {title} »': 'Organise a run-off for “{title}”',
+  'Créer le départage': 'Create the run-off',
   'Poste :': 'Position:',
   'Pas de programme': 'No programme',
   'Note :': 'Note:',
   'Accepter': 'Accept',
   'Gestion des candidatures': 'Managing candidacies',
   '({n} reçue(s), {m} acceptée(s))': '({n} received, {m} accepted)',
+  'Voir le départage': 'View run-off',
+  'Seuls les candidats à égalité participent à ce tour. La liste est figée.': 'Only tied candidates take part in this round. The list is locked.',
   'Le vote a commencé : la liste des candidats est figée.': 'Voting has started: the list of candidates is frozen.',
   'Le procès-verbal ne sait pas imprimer certains caractères de : {list}. Avant l’ouverture du vote, écrivez ces noms en lettres latines ou en caractères chinois : celui d’un candidat se corrige dans sa fiche (« Administration »), un titre ou un poste en recréant le scrutin.':
     'The official report cannot print some characters in: {list}. Before voting opens, write these names in Latin letters or Chinese characters: correct a candidate’s name in their member record (“Administration”); for a title or a position, create the election again.',
@@ -350,18 +357,18 @@ export default {
   '{n} échec(s)': '{n} failure(s)',
   "L'envoi d'e-mails n'est pas configuré : utilisez le message ci-dessous.": 'Email sending is not configured: use the message below.',
   'Message à publier dans le groupe (WeChat, WhatsApp…)': 'Message to post in the group (WeChat, WhatsApp…)',
-  "Créer le second tour ? Les candidats à égalité y sont inscrits d'office.": 'Create the run-off? The tied candidates are entered automatically.',
-  'Second tour créé.': 'Run-off created.',
+  "Créer le départage ? Les candidats à égalité y sont inscrits d'office.": 'Create the run-off? The tied candidates are entered automatically.',
+  'Départage créé.': 'Run-off created.',
   'Clôturer le vote maintenant ? Les résultats deviendront visibles par les membres dont le compte est validé.': 'Close voting now? The results will become visible to members whose account is approved.',
   'Supprimer définitivement ce scrutin, ses candidatures et ses bulletins ?': 'Permanently delete this election, its candidacies and its ballots?',
   'Scrutin supprimé.': 'Election deleted.',
-  '<strong>Égalité</strong> entre {names} ({votes} voix chacun) pour les {n} derniers sièges. Le {instance} doit appliquer la règle prévue par les statuts (second tour, etc.).':
+  '<strong>Égalité</strong> entre {names} ({votes} voix chacun) pour les {n} derniers sièges. Le {instance} doit appliquer la règle prévue par les statuts (tour supplémentaire, etc.).':
     '<strong>Tie</strong> between {names} ({votes} votes each) for the last {n} seats. The {instance} must apply the rule set out in the statutes (run-off, etc.).',
-  '<strong>Égalité</strong> entre {names} ({votes} voix chacun) pour le dernier siège. Le {instance} doit appliquer la règle prévue par les statuts (second tour, etc.).':
+  '<strong>Égalité</strong> entre {names} ({votes} voix chacun) pour le dernier siège. Le {instance} doit appliquer la règle prévue par les statuts (tour supplémentaire, etc.).':
     '<strong>Tie</strong> between {names} ({votes} votes each) for the last seat. The {instance} must apply the rule set out in the statutes (run-off, etc.).',
-  "Seuls les candidats à égalité y figurent, pour les {n} sièges restants. La liste des votants sera celle des membres validés à l'ouverture du second tour.":
+  "Seuls les candidats à égalité y figurent, pour les {n} sièges restants. La liste des votants sera celle des membres validés à l'ouverture du tour de départage.":
     'Only the tied candidates appear, for the {n} remaining seats. The voter list will be the members approved when the run-off opens.',
-  "Seuls les candidats à égalité y figurent, pour le siège restant. La liste des votants sera celle des membres validés à l'ouverture du second tour.":
+  "Seuls les candidats à égalité y figurent, pour le siège restant. La liste des votants sera celle des membres validés à l'ouverture du tour de départage.":
     'Only the tied candidates appear, for the remaining seat. The voter list will be the members approved when the run-off opens.',
   // ---------- Activation et réinitialisation par lien envoyé par e-mail ----------
   "Chaque membre reçoit <strong>par e-mail</strong> un lien d’activation (valable {days} jours) et choisit lui-même son mot de passe : le bureau ne le connaît jamais. Si un e-mail ne peut pas partir, un fichier se télécharge avec le lien de ce membre, un message prêt à copier dans WeChat ou un SMS, et un lien WhatsApp.": "Each member receives an activation link <strong>by email</strong> (valid for {days} days) and chooses their own password: the board never knows it. If an email cannot be sent, a file is downloaded with that member’s link, a message ready to paste into WeChat or a text message, and a WhatsApp link.",

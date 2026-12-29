@@ -62,13 +62,13 @@ sudo adduser --system --group --home /opt/aesgb-vote aesgb
 
 ## 4. Installer l'application
 
-Copiez le projet (archive `aesgb-vote.zip`, ou `git clone` si le code est sur un dépôt) :
+Pour une première installation, vérifiez l’empreinte du fichier livré puis copiez l’archive du serveur.
 
 ```bash
 # depuis votre ordinateur :
-scp aesgb-vote.zip utilisateur@IP_DU_SERVEUR:/tmp/
+scp AESGB-Vote-1.1.0-Serveur.tar.gz utilisateur@IP_DU_SERVEUR:/tmp/
 # sur le serveur :
-sudo unzip /tmp/aesgb-vote.zip -d /opt/aesgb-vote/
+sudo tar -xzf /tmp/AESGB-Vote-1.1.0-Serveur.tar.gz -C /opt/aesgb-vote/
 sudo mv /opt/aesgb-vote/aesgb-vote /opt/aesgb-vote/app
 cd /opt/aesgb-vote/app
 sudo npm ci --omit=dev --ignore-scripts
@@ -131,6 +131,14 @@ sudo chown -R aesgb:aesgb /opt/aesgb-vote
 sudo chmod 600 /opt/aesgb-vote/app/.env
 ```
 
+### Vérification avant démarrage en production
+
+Depuis le dossier de l’application avec le compte du service et son environnement, exécutez `npm run check:prod`.
+Ce contrôle local ne contacte aucun service et ne crée pas de compte. Corrigez les erreurs et examinez les avertissements.
+Au démarrage en production, l’application refuse une adresse APP_URL autre qu’une origine HTTPS telle que `https://vote.aesgb.site`, TRUST_PROXY=true, un transport de test ou une clé de session manuelle trop courte.
+Le proxy doit transmettre le nom d’hôte public et le protocole HTTPS. Un accès HTTP direct au serveur Node répondra 403.
+Vérifiez aussi le certificat, la réception effective des liens, ClamAV, les permissions, le débit réel et une restauration. Ne journalisez ni le corps des requêtes ni les cookies.
+
 ## 6. Lancer l'application comme un service (systemd)
 
 systemd démarre l'application au démarrage du serveur et la **relance automatiquement** si elle s'arrête.
@@ -170,7 +178,9 @@ sudo systemctl enable --now aesgb-vote
 sudo systemctl status aesgb-vote        # doit afficher « active (running) »
 journalctl -u aesgb-vote -f             # journal en direct (Ctrl+C pour quitter)
 # Dans ce journal, vérifiez la ligne « Contrôle des fichiers (images, PDF, Excel) : prêt » et l'absence de « ⚠ »
-curl -I http://127.0.0.1:3000           # doit répondre HTTP/1.1 200
+curl -I http://127.0.0.1:3000           # 403 attendu en production sans proxy HTTPS
+# Simuler le proxy local avec votre domaine APP_URL pour obtenir 200
+curl -I -H 'Host: vote.aesgb.site' -H 'X-Forwarded-Proto: https' http://127.0.0.1:3000
 ```
 
 ## 7. Antivirus (ClamAV)
@@ -352,6 +362,31 @@ Au démarrage, l'application remet elle-même en accès privé les fichiers de `
 
 Les évolutions de la base (`src/database/migrations/`) s'appliquent seules au démarrage.
 **Évitez toute mise à jour pendant une période de vote.**
+
+### Passage à la version 1.1.0
+
+Prévoyez une fenêtre sans vote ouvert. Testez la restauration de la base et des justificatifs dans un dossier isolé et conservez les réglages privés. Vérifiez que deux comptes du bureau sont accessibles. Un ancien mot de passe de plus de 72 octets UTF-8 doit être remplacé avant la mise à jour. Supprimez de la configuration la valeur initiale de `ADMIN_PASSWORD` une fois le premier compte créé. Modifier cette variable ne réinitialise aucun compte existant.
+
+Demandez aux utilisateurs de fermer les anciens onglets et de recharger le site. Les anciens clients qui ne transmettent pas l’en-tête `X-Expected-Account` ne bénéficient pas du contrôle de changement de compte.
+
+### Migration 021 et seconds tours existants
+
+Les versions antérieures ne conservaient pas le lien entre le poste et son départage.
+La migration conserve les scrutins existants et laisse ce lien vide. Un titre ne suffit pas à identifier le poste d’origine.
+Les anciens départages ne bénéficient donc pas automatiquement du verrouillage anticipé ni du contrôle des doublons.
+
+Avant la mise à jour, la commission doit recenser les départages dans le journal et les comparer aux procès-verbaux.
+Pour un départage déjà clos, conservez les archives et ne recréez pas de tour depuis le même poste.
+Pour un départage programmé, le plus simple est d’attendre sa clôture avant la mise à jour.
+Si la commission décide de le reprogrammer avant son ouverture, consignez cette décision, puis supprimez
+uniquement le départage à venir sans vote et recréez-le après migration depuis le poste d’origine.
+Vérifiez les dates, les sièges restants, les noms et le lien **Voir le départage** avant toute annonce.
+
+### Migration 022 et bulletins
+
+Les clients API doivent envoyer une liste par poste, même pour un vote blanc (`[]`). Mettez à jour les clients avant la réouverture et rechargez les pages.
+Les numéros des candidatures entrent dans l’empreinte des nouveaux scrutins. Pour les anciens scrutins, cette empreinte garde sa définition précédente sans les numéros.
+Conservez les PDF originaux signés. Un PDF réédité affichera les numéros des candidatures.
 
 ## 11. Avant le jour du vote — liste de contrôle
 

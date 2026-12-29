@@ -40,11 +40,21 @@ même si son adresse est confirmée.
 | POST    | `/:id/candidacy`  | membre validé | Déposer sa candidature `{ program, position_id }` (pendant l'appel ; `position_id` facultatif s'il n'y a qu'un poste). Une candidature par scrutin. `400` si l'ancienneté exigée n'est pas atteinte à l'ouverture du vote, ou si le document officiel manque |
 | DELETE  | `/:id/candidacy`  | membre validé | Retirer sa candidature (pendant l'appel)                    |
 | GET     | `/:id/proces-verbal.pdf` | compte validé | Procès-verbal PDF (après la clôture uniquement, sinon `400`) |
-| POST    | `/:id/vote`       | membre validé avant l'ouverture | Voter `{ choices: { [position_id]: [candidate_id, …] } }` : jusqu'à `seats` candidats par poste ; liste vide ou poste absent = vote blanc |
+| POST    | `/:id/vote`       | membre validé avant l'ouverture | Voter `{ choices: { [position_id]: [candidate_id, …] } }` : jusqu'à `seats` candidats par poste ; chaque poste doit être présent. Seule une liste vide `[]` signifie un vote blanc. Un poste absent, inconnu ou nul donne `400` sans enregistrer le bulletin |
 
 Phases (`phase`) : `candidacy` → `upcoming` → `open` → `closed`, calculées d'après les dates.
 
-`results` : `{ registered, voters, abstentions, positions: [{ id, title, seats, blank, null, expressed, seats_filled, tie, candidates: [{ id, name, votes, percent, elected, tied }] }] }` — `percent` est calculé sur les suffrages exprimés.
+Pour le vote, l’interface envoie l’en-tête `X-Expected-Account` avec l’identifiant du compte qui a ouvert le bulletin. Conservez cette valeur en cas de nouvel essai. Si la session correspond à un autre compte, le serveur renvoie `412` sans enregistrer ce bulletin. Fermez le formulaire et rechargez le scrutin. Cet en-tête reste facultatif pour les anciens clients. Seule la session authentifiée donne les droits.
+
+`results` : `{ registered, voters, abstentions, positions: [{ id, title, seats, blank, null, expressed, seats_filled, tie, runoff_id, candidates: [{ id, name, votes, percent, elected, tied }] }] }` — `percent` est calculé sur les suffrages exprimés.
+
+Le champ `candidate.id` est le numéro public de la candidature pour ce tour. Il distingue les homonymes et change lors d’un départage.
+Les scrutins créés depuis la migration 022 ont `fingerprint_version = 2`. Leur empreinte inclut ce numéro en plus du nom, des voix et de la décision. La version 1 garde le calcul initial, sans numéro.
+
+Le champ `runoff_of_position_id` désigne le poste du tour précédent ou vaut `null` en l’absence de lien.
+Pour un départage lié, `candidates_locked` vaut `true` dès la création. L’ajout et le changement de statut
+par le bureau renvoient `409`. Dans les résultats du tour précédent, `runoff_id` désigne le scrutin
+de départage ou vaut `null`. Ce lien ne modifie pas l’empreinte des résultats.
 
 ## Administration — `/api/admin`
 
@@ -71,7 +81,7 @@ Phases (`phase`) : `candidacy` → `upcoming` → `open` → `closed`, calculée
 | POST    | `/approvals/:id/confirm`     | Confirmer et appliquer, par un **autre** administrateur (`403` pour l'auteur) |
 | DELETE  | `/approvals/:id`             | Refuser, ou annuler sa propre demande |
 | POST    | `/elections/:id/reminder`    | Rappel par e-mail : annonce à tous les membres validés avant le vote, relance des non-votants pendant le vote → `{ recipients, sent, failed, mail_enabled, message }` (`message` : texte prêt à copier pour un groupe). Deux lignes au journal : avant l'envoi, puis avec le nombre d'e-mails partis. `409` si un rappel du même scrutin est en train de partir |
-| POST    | `/elections/:id/runoff`      | Second tour `{ position_id, starts_at, ends_at }` : poste à égalité d'un scrutin clos ; candidats à égalité inscrits d'office → `{ id }` |
+| POST    | `/elections/:id/runoff`      | Second tour `{ position_id, starts_at, ends_at }` : poste à égalité d'un scrutin clos ; candidats à égalité inscrits d'office → `201 { id }`. Si un départage existe déjà pour ce poste, `409 { error, runoff_id }` |
 | DELETE  | `/elections/:id`             | Supprimer un scrutin (refusé pendant le vote ou s'il a reçu des votes : `400`) |
 
 Un compte connecté avec un **mot de passe provisoire** (administrateur créé par `npm run admin`, ou compte créé par une version antérieure) reçoit `403` partout, sauf sur `/auth/me`, `/auth/password`, `/auth/language`, `/auth/logout`, `/auth/link*` et `/organisation`, tant qu'il ne l'a pas remplacé.

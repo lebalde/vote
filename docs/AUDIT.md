@@ -11,11 +11,11 @@ Il faut Node.js 22.13 ou plus récent, et une connexion à Internet pour `npm ci
 | Étape | Commande | Résultat attendu |
 |-------|----------|------------------|
 | 1. Installer les versions exactes | `npm ci` | Dépendances de `package-lock.json` |
-| 2. Lancer les tests | `npm test` | 160 tests, aucun échec (sous Windows : 158 réussis et 2 sautés, faute de droits de fichiers Unix) |
-| 2 bis. Navigateur | `npm run test:navigateur` | 54 pages vérifiées avec des textes piégés, dont la page d'inscription ; un PDF, une photo et le procès-verbal réellement affichés ; deux inscriptions envoyées par le vrai formulaire (bouton inactif tant qu'un champ obligatoire manque, réponse perdue, puis photo trop lourde réduite par la page) ; puis réseau coupé pendant la connexion, le vote et le changement de mot de passe : un seul bulletin. Demande Chrome, Chromium ou Edge et deux cœurs : environ 45 s sur l'ordinateur de bureau de l'équipe (59 s sur deux de ses cœurs lents, mesuré avant l'ajout de l'inscription). Chaque résultat indique le temps écoulé ; si votre machine limite la durée d'une commande, lancez les parties une à une : `-- pages`, `-- documents`, `-- reseau`. Dans un conteneur : `CHROME_OPTIONS=--no-sandbox` |
+| 2. Lancer les tests | `npm test` | aucun échec. Deux contrôles de permissions Unix sont ignorés sous Windows |
+| 2 bis. Navigateur | `npm run test:navigateur` | 60 pages vérifiées avec des textes piégés, dont la page d'inscription ; un PDF, une photo et le procès-verbal réellement affichés ; deux inscriptions envoyées par le vrai formulaire (bouton inactif tant qu'un champ obligatoire manque, réponse perdue, puis photo trop lourde réduite par la page) ; puis réseau coupé pendant la connexion, le vote et le changement de mot de passe : un seul bulletin. Demande Chrome, Chromium ou Edge et deux cœurs : environ 45 s sur l'ordinateur de bureau de l'équipe (59 s sur deux de ses cœurs lents, mesuré avant l'ajout de l'inscription). Chaque résultat indique le temps écoulé ; si votre machine limite la durée d'une commande, lancez les parties une à une : `-- pages`, `-- documents`, `-- reseau`. Dans un conteneur : `CHROME_OPTIONS=--no-sandbox` |
 | 2 ter. Essai de charge | `npm run test:charge -- 300 partage`, puis `-- 300 distinct`, `-- 300 partage activation`, `-- 300 partage rechargement` et `-- 300 partage coupure` | chaque membre vote exactement une fois ; affiche la répartition des IP, les refus et les durées (1 à 3 min par essai) |
 | 2 quater. Répétition d'un scrutin | `npm run test:repetition` | aucune ligne « ÉCHEC » : import, inscription en ligne, activation, document de chaque membre, validation des comptes par le bureau, votes, sauvegardes, clôture à deux, sauvegarde finale, restauration complète dans un dossier vide, avec le vrai serveur (moins d'une minute) |
-| 3. Examiner les dépendances | `npm audit` | Alertes modérées connues (section 4, point 7) |
+| 3. Examiner les dépendances | `npm audit` | Comparer au [rapport 1.1.0](../AUDIT-1.1.0.md) et traiter les alertes |
 | 4. Essayer l'application | `npm run demo` | Site sur http://127.0.0.1:3100 ; les comptes s'affichent dans la console |
 
 La démonstration crée 10 membres fictifs, 2 inscriptions en ligne à examiner (l'une confirmée, l'autre jamais) et 3 scrutins (appel à
@@ -59,7 +59,7 @@ Ce que la commission doit décider et signer, et que le logiciel ne peut pas gar
 | Dépendances directes | express, express-rate-limit, bcryptjs, jsonwebtoken, cookie-parser, multer, exceljs, pdfkit, fontkit (polices du procès-verbal, déjà utilisé par pdfkit), nodemailer ; contrôle des fichiers : sharp (images, code compilé), pdfjs-dist (PDF) |
 | Données | `data/vote.db` (membres, scrutins, bulletins, journal), `data/uploads/` (justificatifs), `data/backups/` (copies de la base, sans les justificatifs), `data/.jwt_secret` |
 | Hors périmètre | Serveur, nginx, HTTPS, messagerie (voir docs/DEPLOIEMENT.md) |
-| Lancer les tests | `npm ci && npm test` (160 tests, bases temporaires, aucun envoi d'e-mail réel) |
+| Lancer les tests | `npm ci && npm test` (bases temporaires, aucun envoi d'e-mail réel) |
 
 ## 2. Acteurs et menaces considérées
 
@@ -136,9 +136,7 @@ Toute écriture suivante (consultation d'un document, nouveau compte) le remplit
    fournies (`src/fonts/`). Les autres écritures (arabe, N'Ko, coréen, émojis…) y sont remplacées par « □ », avec une phrase qui l'explique. Le bureau en
    est averti sur la page du scrutin dès la préparation, et peut corriger le nom jusqu'à l'ouverture ; ensuite, il l'écrit à la main avant de signer.
    L'empreinte porte toujours sur le nom complet. Le site, lui, affiche toutes les écritures.
-7. **Dépendances** : `npm audit` signale des alertes modérées sur `glob`, utilisé par `exceljs` pour écrire des archives sur disque,
-   fonction non utilisée par l'application. `npm ci` affiche aussi des avertissements de versions dépréciées (`glob`, `inflight`,
-   `lodash.isequal`…) : toutes viennent d'`exceljs`, dont la dernière version les utilise encore.
+7. **Dépendances**. La commande `npm ci` signale des versions dépréciées dans la chaîne de dépendances d’ExcelJS, dont `glob` et `inflight`. Vérifiez aussi les avis publiés avec `npm audit --omit=dev` à chaque livraison. Testez les imports et les exports après toute mise à jour.
 8. **Documents des membres** : les fichiers de `data/uploads/` ne sont pas chiffrés par l'application. Elle les supprime du serveur après le délai
    choisi, **pas des copies faites ailleurs** (copie extérieure, instantané de l'hébergeur) : c'est à la personne qui les a faites de les supprimer.
    Un document envoyé **après** la clôture attend le scrutin suivant : s'il n'y en a pas, c'est au bureau de le supprimer (« Administration »).

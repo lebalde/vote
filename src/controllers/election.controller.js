@@ -70,6 +70,11 @@ function withdraw(req, res) {
 }
 
 function vote(req, res) {
+  // Les onglets partagent le cookie. Seul le compte authentifié décide des droits.
+  const expected = req.get('X-Expected-Account');
+  if (expected !== undefined && expected !== String(req.user.id)) {
+    throw new HttpError(412, 'Le compte connecté a changé. Aucun vote transmis pour ce compte. Rechargez la page et vérifiez votre identité.');
+  }
   elections.castVote(req.user, Number(req.params.id), req.body?.choices);
   res.json({ ok: true });
 }

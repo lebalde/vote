@@ -24,7 +24,7 @@ const DUMMY_HASH = hashPassword('mot-de-passe-factice');
 async function checkPassword(user, password) {
   const hash = user?.password_hash?.startsWith('$2') ? user.password_hash : null;
   const matches = await bcrypt.compare(typeof password === 'string' ? password : '', hash || DUMMY_HASH);
-  return matches && !!hash && typeof password === 'string';
+  return matches && !!hash && typeof password === 'string' && Buffer.byteLength(password) <= 72;
 }
 
 /**
@@ -77,13 +77,13 @@ function updateContact(userId, { phone, phone2, wechat }) {
   return findById(userId);
 }
 
-/** Fiche complète corrigée par le bureau. Un nom corrigé l'est aussi sur ses candidatures, tant que le vote n'a pas commencé. */
+/** Fiche complète corrigée par le bureau. Un nom corrigé l'est aussi sur ses candidatures avant le vote, sauf en départage. */
 function updateProfile(userId, d) {
   db.prepare(`UPDATE users SET member_type = ?, member_type_detail = ?, full_name = ?, email = ?, student_id = ?, university = ?, city = ?,
                                country = ?, phone = ?, phone2 = ?, wechat = ?, member_since = ? WHERE id = ?`)
     .run(d.member_type, d.member_type_detail || null, d.full_name, d.email, d.student_id || null, d.university, d.city, d.country || null, d.phone, d.phone2 || null, d.wechat || null,
          d.member_since || null, userId);
-  db.prepare('UPDATE candidates SET name = ? WHERE user_id = ? AND election_id IN (SELECT id FROM elections WHERE starts_at > ?)')
+  db.prepare('UPDATE candidates SET name = ? WHERE user_id = ? AND election_id IN (SELECT id FROM elections WHERE runoff_of_position_id IS NULL AND starts_at > ?)')
     .run(d.full_name, userId, new Date().toISOString());
   return findById(userId);
 }

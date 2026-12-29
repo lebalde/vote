@@ -63,7 +63,7 @@ module.exports = {
   'Requête refusée : origine inconnue.': 'Request refused: unknown origin.',
   "L'ouverture du vote doit être dans le futur.": 'Voting must open in the future.',
   'Fichier trop volumineux une fois décompressé.': 'File too large once decompressed.',
-  'Mot de passe trop long : 72 caractères au maximum.': 'Password too long: 72 characters at most.',
+  'Mot de passe trop long : 72 octets UTF-8 au maximum.': 'Password too long: 72 UTF-8 bytes at most.',
   "Votre compte a été refusé par le bureau de l'association.": "Your account was refused by the association's board.",
   'Une adresse du fichier vient d’être inscrite par ailleurs : réimportez le fichier.': 'An address in the file has just been registered elsewhere: import the file again.',
   'Ton mot de passe {sigle} a été changé': 'Your {sigle} password has been changed',
@@ -218,6 +218,10 @@ module.exports = {
   'Le vote est en cours : clôturez-le avant de pouvoir supprimer ce scrutin.': 'Voting is in progress: close it before deleting this election.',
   'Le vote a commencé : la liste des candidats ne peut plus être modifiée.': 'Voting has started: the list of candidates can no longer be changed.',
   'Le procès-verbal est disponible après la clôture du vote.': 'The official report is available once voting has closed.',
+  'Seuls les candidats à égalité participent à ce tour. La liste est figée.': 'Only tied candidates take part in this round. The list is locked.',
+  'Le compte connecté a changé. Aucun vote transmis pour ce compte. Rechargez la page et vérifiez votre identité.': 'The signed-in account changed. No vote was cast for this account. Reload and check your identity.',
+  'Choisissez un candidat ou votez blanc pour chaque poste.': 'Choose a candidate or cast a blank vote for each position.',
+  'Un départage existe déjà pour ce poste.': 'A run-off already exists for this position.',
   'Le second tour se prépare après la clôture du vote.': 'A run-off can only be prepared once voting has closed.',
   'Poste introuvable dans ce scrutin.': 'Position not found in this election.',
   "Ce poste n'existe pas dans ce scrutin.": 'This position does not exist in this election.',
@@ -246,11 +250,12 @@ module.exports = {
     'Your account was approved after this vote opened: the voter list was already closed.',
   'Un vote est ouvert et ce membre est sur la liste des votants : son compte ne peut être refusé qu’après la clôture.':
     'A vote is open and this member is on the voter list: their account can only be rejected after voting closes.',
+  'Départage du scrutin n° {id} — {position}': 'Run-off for election #{id} — {position}',
   'Second tour — {position} ({title})': 'Run-off — {position} ({title})',
-  'Second tour entre les candidats à égalité au premier tour ({votes} voix chacun), pour {seats} sièges.':
-    'Run-off between the candidates tied in the first round ({votes} votes each), for {seats} seats.',
-  'Second tour entre les candidats à égalité au premier tour ({votes} voix chacun), pour 1 siège.':
-    'Run-off between the candidates tied in the first round ({votes} votes each), for 1 seat.',
+  'Départage des candidats à égalité au tour précédent ({votes} voix chacun), pour {seats} sièges.':
+    'Run-off between the candidates tied in the previous round ({votes} votes each), for {seats} seats.',
+  'Départage des candidats à égalité au tour précédent ({votes} voix chacun), pour 1 siège.':
+    'Run-off between the candidates tied in the previous round ({votes} votes each), for 1 seat.',
 
   // ---------- Procès-verbal PDF ----------
   'Procès-verbal': 'Official report',
@@ -317,6 +322,7 @@ module.exports = {
   " sur {n} membre(s) n'ayant pas encore voté": ' to {n} member(s) who had not voted yet',
   ' sur {n} membre(s) validé(s)': ' to {n} approved member(s)',
   'Second tour créé — {position} : {names} ({seats} siège(s)) — vote du {start} au {end}': 'Run-off created — {position}: {names} ({seats} seat(s)) — voting from {start} to {end}',
+  'Départage créé — {position} : {names} ({seats} siège(s)) — vote du {start} au {end}': 'Run-off created — {position}: {names} ({seats} seat(s)) — voting from {start} to {end}',
   'Vote clôturé manuellement : « {title} »': 'Voting closed manually: “{title}”',
   'Scrutin supprimé : « {title} »': 'Election deleted: “{title}”',
   'Candidature de {name} ({position}, « {title} ») acceptée': 'Candidacy of {name} ({position}, “{title}”) accepted',

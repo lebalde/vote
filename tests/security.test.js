@@ -43,6 +43,9 @@ test("sans ADMIN_PASSWORD, le mot de passe de l'administrateur est aléatoire et
 
 test('en-têtes de protection sur les pages et sur l’API', async () => {
   const page = await fetch(`${base}/`);
+  assert.equal(page.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(page.headers.get('cache-control'), 'no-store');
+  assert.equal((await fetch(base + '/API/organisation')).headers.get('cache-control'), 'no-store');
   const csp = page.headers.get('content-security-policy');
   assert.match(csp, /script-src 'self'/);
   assert.match(csp, /frame-ancestors 'none'/);
@@ -57,6 +60,7 @@ test('en-têtes de protection sur les pages et sur l’API', async () => {
 test("une requête envoyée depuis un autre site est refusée", async () => {
   const res = await post('/api/auth/login', { email: ADMIN, password: 'x' }, { Origin: 'https://site-malveillant.example' });
   assert.equal(res.status, 403);
+  assert.equal((await post('/api/auth/login', {}, { Origin: base.replace('http:', 'https:') })).status, 403);
   const same = await post('/api/auth/login', { email: ADMIN, password: 'x' }, { Origin: base });
   assert.equal(same.status, 401);
 });
@@ -66,4 +70,13 @@ test('les fichiers internes ne sont jamais servis', async () => {
     const res = await fetch(base + url);
     assert.notEqual(res.status, 200, url);
   }
+});
+
+test('le dossier des données ne peut pas être créé dans les fichiers publics', () => {
+  const { spawnSync } = require('node:child_process');
+  const run = spawnSync(process.execPath, ['-e', 'require("./src/config")'], {
+    cwd: path.join(__dirname, '..'), env: { ...process.env, DATA_DIR: 'public/uploads/new' }, encoding: 'utf8',
+  });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /DATA_DIR doit être en dehors/);
 });

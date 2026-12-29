@@ -13,6 +13,7 @@ function ensureAdmin() {
   // Le code est public : aucun mot de passe par défaut. Sans ADMIN_PASSWORD, on en tire un au hasard,
   // affiché une seule fois dans la console, et à remplacer dès la première connexion.
   const generated = !admin.password;
+  if (!generated && Buffer.byteLength(admin.password) > 72) throw new Error('ADMIN_PASSWORD dépasse 72 octets UTF-8.');
   if (!generated && (admin.password.length < security.passwordMinLength || isGuessable(admin.password, { email }))) {
     throw new Error(`ADMIN_PASSWORD trop court ou trop facile à deviner (au moins ${security.passwordMinLength} caractères). Laissez-le vide pour un mot de passe aléatoire.`);
   }

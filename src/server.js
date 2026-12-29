@@ -1,6 +1,12 @@
 // Démarrage du serveur. L'identité de l'organisme (nom, couleurs…) se règle dans organisation.json.
 const path = require('node:path');
-const { PORT, HOST, IS_PROD, ROOT_DIR } = require('./config');
+const config = require('./config');
+const { PORT, HOST, IS_PROD, ROOT_DIR } = config;
+// Vérifier avant toute ouverture de base ou création du premier compte.
+if (IS_PROD) {
+  const { errors } = require('./config/deployment').deploymentChecks(config);
+  if (errors.length) throw new Error(errors.join('\n'));
+}
 const { organisation } = require('./config/organisation');
 const { ensureAdmin } = require('./database/seed');
 const { createApp } = require('./app');

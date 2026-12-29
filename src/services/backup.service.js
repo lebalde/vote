@@ -22,14 +22,23 @@ const copiesDuringVote = () => (fs.existsSync(DIR) ? fs.readdirSync(DIR).filter(
 const COUNTS = `SELECT (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(*) FROM participations) AS participations,
                        (SELECT COUNT(*) FROM ballots) AS ballots`;
 
+function openVotes(db, instant, since = instant) {
+  return db.prepare(`SELECT (SELECT COUNT(*) FROM participations p WHERE p.election_id = e.id) AS voters
+                     FROM elections e WHERE e.starts_at <= ? AND e.ends_at > ?`).all(instant, since);
+}
+
+const smallGroup = (open) => open.some((e) => e.voters > 0 && e.voters < MIN_VOTERS);
+
 /** Relit la copie : fichier intact, et tous les membres, votants et bulletins de la base. */
-function verify(file, expected) {
+function verify(file, expected, startedAt) {
   const copy = new DatabaseSync(file, { readOnly: true });
   try {
     const { integrity_check: state } = copy.prepare('PRAGMA integrity_check').get();
     if (state !== 'ok') throw new Error(`sauvegarde abîmée (${state})`);
+    if (copy.prepare('PRAGMA foreign_key_check').get()) throw new Error('sauvegarde incohérente : relations invalides');
     const found = copy.prepare(COUNTS).get(); // « au moins » : un vote a pu arriver entre le compte et la copie
     if (Object.keys(expected).some((k) => found[k] < expected[k])) throw new Error('sauvegarde incomplète');
+    return openVotes(copy, new Date().toISOString(), startedAt);
   } finally { copy.close(); }
 }
 
@@ -45,6 +54,9 @@ function stillWriting(name) {
  * cours, donc copie datée et durable — ou { postponed: true }.
  */
 function backup({ keep = 30 } = {}) {
+  if (keep !== Infinity && (!Number.isSafeInteger(keep) || keep < 1)) {
+    throw new Error('Le nombre de sauvegardes à conserver doit être un entier positif.');
+  }
   if (!fs.existsSync(SOURCE)) throw new Error(`Base introuvable : ${SOURCE}`);
   fs.mkdirSync(DIR, { recursive: true });
   const now = new Date().toISOString();
@@ -57,9 +69,8 @@ function backup({ keep = 30 } = {}) {
   let temporary;
   const db = new DatabaseSync(SOURCE, { readOnly: true });
   try {
-    const open = db.prepare(`SELECT (SELECT COUNT(*) FROM participations p WHERE p.election_id = e.id) AS voters
-                               FROM elections e WHERE e.starts_at <= ? AND e.ends_at > ?`).all(now, now);
-    if (open.some((e) => e.voters > 0 && e.voters < MIN_VOTERS)) return { postponed: true };
+    const open = openVotes(db, now);
+    if (smallGroup(open)) return { postponed: true };
     final = !open.length;
     const stamp = now.replace(/[-:]/g, '').replace('T', '-').slice(0, 13); // 20270115-0930
     target = final ? path.join(DIR, `vote-${stamp}.db`) : PARTIAL;
@@ -67,13 +78,16 @@ function backup({ keep = 30 } = {}) {
     fs.rmSync(temporary, { force: true });
     const expected = db.prepare(COUNTS).get();
     db.exec(`VACUUM INTO '${temporary.replace(/'/g, "''")}'`);
-    verify(temporary, expected);
+    // Contrôler la copie elle-même : un vote peut s'ouvrir pendant VACUUM INTO.
+    const copied = verify(temporary, expected, now);
+    if ((final && copied.length) || smallGroup(copied)) {
+      fs.rmSync(temporary, { force: true });
+      return { postponed: true };
+    }
   } catch (err) {
-    db.close();
     if (temporary) fs.rmSync(temporary, { force: true });
     throw err;
-  }
-  db.close();
+  } finally { db.close(); }
   fs.renameSync(temporary, target);
   if (final) {
     for (const f of copiesDuringVote()) fs.rmSync(path.join(DIR, f), { force: true });

@@ -25,8 +25,18 @@ function phaseOf(election, now = new Date()) {
   return 'open';
 }
 
-/** La liste des candidats est figée dès l'ouverture du vote. */
-const candidatesLocked = (election) => ['open', 'closed'].includes(phaseOf(election));
+/** Départage : liste figée dès la création. Autres scrutins : dès l'ouverture. */
+const candidatesLocked = (election) => election.runoff_of_position_id != null || ['open', 'closed'].includes(phaseOf(election));
+
+function requireEditableCandidates(election) {
+  if (election.runoff_of_position_id != null) throw new HttpError(409, 'Seuls les candidats à égalité participent à ce tour. La liste est figée.');
+  if (candidatesLocked(election)) {
+    throw new HttpError(400, 'Le vote a commencé : la liste des candidats ne peut plus être modifiée.');
+  }
+}
+
+const runoffId = (positionId) =>
+  db.prepare('SELECT id FROM elections WHERE runoff_of_position_id = ?').get(positionId)?.id ?? null;
 
 // ---------- Lecture ----------
 
@@ -116,12 +126,20 @@ function onOpenVoterList(user) {
  */
 function results(electionId, registered) {
   const voters = countParticipants(electionId);
+  // Un seul dépouillement par scrutin, même si le bulletin comporte vingt postes.
+  const counts = db.prepare(`SELECT position_id, candidate_id, COUNT(*) AS n FROM ballots
+                             WHERE election_id = ? GROUP BY position_id, candidate_id`).all(electionId);
+  const totals = new Map(counts.map((r) => [`${r.position_id}:${r.candidate_id}`, r.n]));
+  const byPosition = new Map();
+  const approved = db.prepare(`SELECT id, name, position_id FROM candidates WHERE election_id = ?
+                               AND status = 'approved' ORDER BY name, id`).all(electionId);
+  for (const { id, name, position_id } of approved) {
+    if (!byPosition.has(position_id)) byPosition.set(position_id, []);
+    byPosition.get(position_id).push({ id, name, votes: totals.get(`${position_id}:${id}`) ?? 0 });
+  }
   const positions = positionsOf(electionId).map((position) => {
-    const candidates = db.prepare(`SELECT c.id, c.name, COUNT(b.id) AS votes
-                                   FROM candidates c LEFT JOIN ballots b ON b.candidate_id = c.id
-                                   WHERE c.position_id = ? AND c.status = 'approved'
-                                   GROUP BY c.id ORDER BY votes DESC, c.name`).all(position.id);
-    const blank = db.prepare('SELECT COUNT(*) AS n FROM ballots WHERE position_id = ? AND candidate_id IS NULL').get(position.id).n;
+    const candidates = (byPosition.get(position.id) || []).sort((a, b) => b.votes - a.votes);
+    const blank = totals.get(`${position.id}:null`) ?? 0;
     const withVotes = candidates.filter((c) => c.votes > 0);
     let elected = withVotes.slice(0, position.seats);
     let tied = [];
@@ -139,7 +157,8 @@ function results(electionId, registered) {
     // bulletins valides : il ne peut pas y avoir de bulletin nul (plus de choix que de sièges, etc.).
     const expressed = voters - blank;
     for (const c of candidates) c.percent = expressed ? Math.round((c.votes / expressed) * 1000) / 10 : 0;
-    return { ...position, candidates, blank, null: 0, expressed, seats_filled: elected.length, tie: tied.length > 0 };
+    return { ...position, candidates, blank, null: 0, expressed, seats_filled: elected.length, tie: tied.length > 0,
+      runoff_id: tied.length ? runoffId(position.id) : null };
   });
   // Inscrits : membres sur la liste des votants arrêtée à l'ouverture
   return { registered, voters, abstentions: Math.max(0, registered - voters), positions };
@@ -150,8 +169,8 @@ function results(electionId, registered) {
 /** Crée un scrutin et ses postes : [{ title, seats }]. */
 function create({ title, description, candidacyEndsAt, startsAt, endsAt, positions }) {
   return transaction(() => {
-    const info = db.prepare(`INSERT INTO elections (title, description, candidacy_ends_at, starts_at, ends_at)
-                             VALUES (?, ?, ?, ?, ?)`)
+    const info = db.prepare(`INSERT INTO elections (title, description, candidacy_ends_at, starts_at, ends_at, fingerprint_version)
+                             VALUES (?, ?, ?, ?, ?, 2)`)
       .run(title, description, candidacyEndsAt ? candidacyEndsAt.toISOString() : null,
            startsAt.toISOString(), endsAt.toISOString());
     const id = Number(info.lastInsertRowid);
@@ -251,7 +270,7 @@ function withdraw(user, electionId) {
 }
 
 /** Candidature avec son poste et son scrutin (pour le journal du bureau). */
-const describeCandidate = (id) => db.prepare(`SELECT c.name, p.title AS position_title, e.title AS election_title
+const describeCandidate = (id) => db.prepare(`SELECT c.id, c.name, p.title AS position_title, e.title AS election_title
   FROM candidates c JOIN positions p ON p.id = c.position_id JOIN elections e ON e.id = c.election_id WHERE c.id = ?`).get(id);
 
 /** Le bureau accepte ou refuse une candidature (jusqu'à l'ouverture du vote). */
@@ -259,9 +278,7 @@ function review(candidateId, status, note) {
   const candidate = db.prepare('SELECT * FROM candidates WHERE id = ?').get(candidateId);
   if (!candidate) throw new HttpError(404, 'Candidature introuvable.');
   const election = findById(candidate.election_id);
-  if (candidatesLocked(election)) {
-    throw new HttpError(400, 'Le vote a commencé : la liste des candidats ne peut plus être modifiée.');
-  }
+  requireEditableCandidates(election);
   // La fiche a pu être corrigée depuis le dépôt : la condition est vérifiée de nouveau à l'acceptation
   const member = status === 'approved' && db.prepare('SELECT * FROM users WHERE id = ?').get(candidate.user_id);
   if (member) requireEligible(member, election);
@@ -272,9 +289,7 @@ function review(candidateId, status, note) {
 /** Le bureau inscrit directement un membre validé comme candidat (candidature acceptée d'office). */
 function addByAdmin(electionId, userId, program, positionId) {
   const election = getOrFail(electionId);
-  if (candidatesLocked(election)) {
-    throw new HttpError(400, 'Le vote a commencé : la liste des candidats ne peut plus être modifiée.');
-  }
+  requireEditableCandidates(election);
   const member = db.prepare("SELECT * FROM users WHERE id = ? AND role = 'member'").get(userId);
   if (!member) throw new HttpError(404, 'Membre introuvable.');
   if (member.status !== 'approved') throw new HttpError(400, "Ce membre n'est pas validé.");
@@ -292,7 +307,7 @@ function addByAdmin(electionId, userId, program, positionId) {
 /**
  * Enregistre un vote. `choices` : { [id du poste]: [ids des candidats choisis] }.
  * Pour chaque poste, le membre choisit jusqu'à autant de candidats que de sièges, ou vote blanc
- * (liste vide ou poste absent). La participation (qui) et les bulletins (pour qui) sont écrits dans
+ * (liste vide explicite). La participation (qui) et les bulletins (pour qui) sont écrits dans
  * des tables sans lien, au sein d'une même transaction.
  */
 function castVote(user, electionId, choices) {
@@ -304,21 +319,26 @@ function castVote(user, electionId, choices) {
   if (!choices || typeof choices !== 'object' || Array.isArray(choices)) throw new HttpError(400, 'Bulletin invalide.');
 
   const positions = positionsOf(electionId);
-  // Comparaison exacte : « 07 » ou « 7.0 » serait sinon accepté, puis compté comme un vote blanc
+  // Les réponses incomplètes ne doivent jamais valoir consentement à un vote blanc.
+  if (hasVoted(user.id, electionId)) throw new HttpError(409, 'Vous avez déjà voté pour ce scrutin.');
+  if (!positions.length || positions.some((p) => !Object.hasOwn(choices, p.id) || choices[p.id] == null)) {
+    throw new HttpError(400, 'Choisissez un candidat ou votez blanc pour chaque poste.');
+  }
   const unknown = Object.keys(choices).filter((pid) => !positions.some((p) => String(p.id) === pid));
   if (unknown.length) throw new HttpError(400, 'Bulletin invalide : poste inconnu.');
 
   const rows = [];
+  const accepted = db.prepare("SELECT 1 FROM candidates WHERE id = ? AND position_id = ? AND election_id = ? AND status = 'approved'");
   for (const position of positions) {
-    const ids = choices[position.id] ?? [];
+    const ids = choices[position.id];
     // Une liste, sans aucune conversion : « true » deviendrait le candidat n° 1
-    if (!Array.isArray(ids) || !ids.every(Number.isInteger)) throw new HttpError(400, `${position.title} : candidat invalide.`);
+    if (!Array.isArray(ids) || !ids.every(Number.isSafeInteger)) throw new HttpError(400, `${position.title} : candidat invalide.`);
     if (new Set(ids).size !== ids.length) throw new HttpError(400, `${position.title} : un même candidat est choisi deux fois.`);
     if (ids.length > position.seats) {
       throw new HttpError(400, `${position.title} : ${position.seats} choix au maximum.`);
     }
     for (const id of ids) {
-      const ok = db.prepare(`SELECT 1 FROM candidates WHERE id = ? AND position_id = ? AND status = 'approved'`).get(id, position.id);
+      const ok = accepted.get(id, position.id, electionId);
       if (!ok) throw new HttpError(400, `${position.title} : candidat invalide.`);
     }
     if (ids.length) ids.forEach((id) => rows.push([position.id, id]));
@@ -327,6 +347,8 @@ function castVote(user, electionId, choices) {
 
   try {
     transaction(() => {
+      // Une attente du verrou SQLite peut avoir franchi l'heure de clôture.
+      if (phaseOf(getOrFail(electionId)) !== 'open') throw new HttpError(400, "Ce scrutin n'est pas ouvert au vote.");
       db.prepare('INSERT INTO participations (user_id, election_id) VALUES (?, ?)').run(user.id, electionId);
       const insert = db.prepare('INSERT INTO ballots (id, election_id, position_id, candidate_id) VALUES (?, ?, ?, ?)');
       for (const [positionId, candidateId] of rows) insert.run(crypto.randomUUID(), electionId, positionId, candidateId);
@@ -365,17 +387,23 @@ function createRunoff(electionId, positionId, startsAt, endsAt) {
   const tied = position.candidates.filter((c) => c.tied);
   const seats = position.seats - position.seats_filled;
   return transaction(() => {
+    // BEGIN IMMEDIATE sérialise la vérification et la création entre les connexions.
+    const existing = runoffId(position.id);
+    if (existing != null) throw new HttpError(409, 'Un départage existe déjà pour ce poste.', { runoff_id: existing });
     const id = create({
-      title: T('Second tour — {position} ({title})', { position: position.title, title: election.title }).slice(0, 150),
+      title: (election.runoff_of_position_id
+        ? T('Départage du scrutin n° {id} — {position}', { id: election.id, position: position.title })
+        : T('Second tour — {position} ({title})', { position: position.title, title: election.title })).slice(0, 150),
       description: T(seats > 1
-        ? 'Second tour entre les candidats à égalité au premier tour ({votes} voix chacun), pour {seats} sièges.'
-        : 'Second tour entre les candidats à égalité au premier tour ({votes} voix chacun), pour 1 siège.', { votes: tied[0].votes, seats }),
+        ? 'Départage des candidats à égalité au tour précédent ({votes} voix chacun), pour {seats} sièges.'
+        : 'Départage des candidats à égalité au tour précédent ({votes} voix chacun), pour 1 siège.', { votes: tied[0].votes, seats }),
       candidacyEndsAt: null, startsAt, endsAt, positions: [{ title: position.title, seats }],
     });
     const [newPosition] = positionsOf(id);
     const copy = db.prepare(`INSERT INTO candidates (election_id, position_id, user_id, name, program, status)
                              SELECT ?, ?, user_id, name, program, 'approved' FROM candidates WHERE id = ?`);
     for (const c of tied) copy.run(id, newPosition.id, c.id);
+    db.prepare('UPDATE elections SET runoff_of_position_id = ? WHERE id = ?').run(position.id, id);
     return { id, position, tied, seats };
   });
 }

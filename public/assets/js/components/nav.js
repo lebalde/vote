@@ -38,6 +38,8 @@ export function renderNav() {
     e.preventDefault();
     await api('POST', '/api/auth/logout');
     session.user = null;
+    document.getElementById('app').replaceChildren();
+    nav.replaceChildren();
     location.hash = '#/connexion';
   };
 }

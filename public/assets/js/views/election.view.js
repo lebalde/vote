@@ -40,7 +40,7 @@ function candidateCards(candidates, emptyText) {
   if (!candidates.length) return `<div class="card muted center">${emptyText}</div>`;
   return candidates.map((c) => `
     <div class="card">
-      <strong>${esc(c.name)}</strong>
+      <strong>#${c.id} · ${esc(c.name)}</strong>
       ${c.university ? `<span class="muted small"> · ${esc(c.university)}, ${esc(place(c.city, c.country))}</span>` : ''}
       ${c.program ? `<p class="muted pre-line">${esc(c.program)}</p>` : ''}
     </div>`).join('');
@@ -66,7 +66,7 @@ function candidacyBlock(e) {
     return `
       <h2>${t('Ma candidature')}</h2>
       <div class="card">
-        <span class="badge ${mine.status}">${candidacyStatus(mine.status)}</span>
+        <span class="badge ${mine.status}">${candidacyStatus(mine.status)}</span> #${mine.id}
         ${e.positions.length > 1 ? `<span class="small"> · ${t('poste :')} <strong>${esc(mine.position_title)}</strong></span>` : ''}
         <p class="muted pre-line">${esc(mine.program)}</p>
         ${mine.review_note ? `<p class="small"><strong>${t('Message du {instance} :', { instance: esc(instance()) })}</strong> ${esc(mine.review_note)}</p>` : ''}
@@ -100,10 +100,13 @@ const voteSaved = () => `<div class="alert ok">✓ ${t('Votre vote a bien été 
 
 /** Bulletin : une rubrique par poste, avec la possibilité de voter blanc. */
 function ballotForm(e) {
-  if (e.candidates.length === 0) return `<div class="alert warn">${t('Aucun candidat sur le bulletin.')}</div>`;
   return `
-    <form id="vote-form">
-      <h2>${t('Votre bulletin')}</h2>
+    <form id="vote-form" autocomplete="off">
+      <div class="ballot-heading">
+        <h2>${t('Votre bulletin')}</h2>
+        <output id="ballot-count" aria-live="polite"></output>
+      </div>
+      <progress class="ballot-progress" value="0" max="${e.positions.length}" aria-labelledby="ballot-count"></progress>
       ${e.positions.map((p) => {
         const list = e.candidates.filter((c) => c.position_id === p.id);
         const multi = p.seats > 1;
@@ -111,12 +114,12 @@ function ballotForm(e) {
         return `
         <fieldset class="ballot-position" data-position="${p.id}" data-seats="${p.seats}" data-title="${esc(p.title)}">
           <legend>${esc(p.title)}</legend>
-          <p class="muted small no-margin">${multi ? t('Choisissez jusqu\'à <strong>{n}</strong> candidats, ou votez blanc.', { n: p.seats }) : t('Choisissez un candidat, ou votez blanc.')}</p>
+          <p class="muted small no-margin">${!list.length ? t('Aucun candidat sur le bulletin.') : multi ? t('Choisissez jusqu\'à <strong>{n}</strong> candidats, ou votez blanc.', { n: p.seats }) : t('Choisissez un candidat, ou votez blanc.')}</p>
           ${list.map((c) => `
             <label class="candidate">
               <input type="${type}" name="pos-${p.id}" value="${c.id}">
-              <div><strong>${esc(c.name)}</strong>
-                ${c.university ? `<span class="muted small"> · ${esc(c.university)}</span>` : ''}
+              <div><strong>#${c.id} · ${esc(c.name)}</strong>
+                ${c.university ? `<span class="muted small school">${esc(c.university)}</span>` : ''}
                 ${c.program ? `<p>${esc(c.program)}</p>` : ''}</div>
             </label>`).join('')}
           <label class="candidate blank">
@@ -159,13 +162,13 @@ function resultsBlock(e) {
       return `
       <h3>${esc(p.title)} <span class="muted small">(${seatsLabel(p.seats)})</span></h3>
       ${p.tie ? `<div class="alert warn">${t(p.seats - p.seats_filled > 1
-        ? '<strong>Égalité</strong> entre {names} ({votes} voix chacun) pour les {n} derniers sièges. Le {instance} doit appliquer la règle prévue par les statuts (second tour, etc.).'
-        : '<strong>Égalité</strong> entre {names} ({votes} voix chacun) pour le dernier siège. Le {instance} doit appliquer la règle prévue par les statuts (second tour, etc.).',
-        { names: tied.map((c) => esc(c.name)).join(', '), votes: tied[0].votes, n: p.seats - p.seats_filled, instance: esc(instance()) })}</div>
+        ? '<strong>Égalité</strong> entre {names} ({votes} voix chacun) pour les {n} derniers sièges. Le {instance} doit appliquer la règle prévue par les statuts (tour supplémentaire, etc.).'
+        : '<strong>Égalité</strong> entre {names} ({votes} voix chacun) pour le dernier siège. Le {instance} doit appliquer la règle prévue par les statuts (tour supplémentaire, etc.).',
+        { names: tied.map((c) => `#${c.id} · ${esc(c.name)}`).join(', '), votes: tied[0].votes, n: p.seats - p.seats_filled, instance: esc(instance()) })}</div>
         ${session.user.role === 'admin' ? runoffForm(p) : ''}` : ''}
       <div class="card">
         ${p.candidates.map((c) => `<div class="result ${c.elected ? 'winner' : ''}">
-            <div class="top"><strong>${esc(c.name)}${c.elected ? ` <span class="badge approved">${t('Élu(e)')}</span>` : ''}</strong>
+            <div class="top"><strong>#${c.id} · ${esc(c.name)}${c.elected ? ` <span class="badge approved">${t('Élu(e)')}</span>` : ''}</strong>
               <span>${c.votes === 1 ? t('1 voix', { n: 1 }) : t('{n} voix', { n: c.votes })} · ${t('{p} %', { p: num(c.percent) })}</span></div>
             <div class="bar"><span style="width:${Math.min(100, c.percent)}%"></span></div>
           </div>`).join('') || `<p class="muted">${t('Aucun candidat.')}</p>`}
@@ -176,19 +179,22 @@ function resultsBlock(e) {
 
 /** Second tour en un clic (bureau) : nouveau scrutin avec les seuls candidats à égalité. */
 function runoffForm(p) {
+  if (p.runoff_id) {
+    return `<a class="btn" href="#/election/${p.runoff_id}">${t('Voir le départage')}</a>`;
+  }
   const day = 86400000;
   const now = Date.now();
   return `
     <form class="card runoff-form" data-position="${p.id}">
-      <strong>${t('Organiser un second tour pour « {title} »', { title: esc(p.title) })}</strong>
+      <strong>${t('Organiser un tour de départage pour « {title} »', { title: esc(p.title) })}</strong>
       <p class="muted small no-margin">${t(p.seats - p.seats_filled > 1
-        ? 'Seuls les candidats à égalité y figurent, pour les {n} sièges restants. La liste des votants sera celle des membres validés à l\'ouverture du second tour.'
-        : 'Seuls les candidats à égalité y figurent, pour le siège restant. La liste des votants sera celle des membres validés à l\'ouverture du second tour.', { n: p.seats - p.seats_filled })}</p>
+        ? 'Seuls les candidats à égalité y figurent, pour les {n} sièges restants. La liste des votants sera celle des membres validés à l\'ouverture du tour de départage.'
+        : 'Seuls les candidats à égalité y figurent, pour le siège restant. La liste des votants sera celle des membres validés à l\'ouverture du tour de départage.', { n: p.seats - p.seats_filled })}</p>
       <div class="row">
         <div><label>${t('Ouverture du vote')}</label><input name="starts_at" type="datetime-local" required value="${toLocalInput(new Date(now + day))}"></div>
         <div><label>${t('Clôture du vote')}</label><input name="ends_at" type="datetime-local" required value="${toLocalInput(new Date(now + 2 * day))}"></div>
       </div>
-      <button class="btn block">${t('Créer le second tour')}</button>
+      <button class="btn block">${t('Créer le départage')}</button>
     </form>`;
 }
 
@@ -204,7 +210,7 @@ function adminCandidacies(e, members) {
   const rows = e.candidacies.map((c) => `
     <div class="card">
       <div class="spread">
-        <div><strong>${esc(c.name)}</strong>
+        <div><strong>#${c.id} · ${esc(c.name)}</strong>
           <span class="muted small"> · ${esc(c.university || '')}${c.city ? `, ${esc(place(c.city, c.country))}` : ''}</span>
           ${multi ? `<br><span class="small">${t('Poste :')} <strong>${esc(c.position_title || '')}</strong></span>` : ''}
           ${org.anciennete_candidat.mois ? `<br><span class="small">${esc(L(org.anciennete_candidat.depuis))} : <strong>${esc(c.member_since || t('non renseignée'))}</strong></span>` : ''}
@@ -223,7 +229,7 @@ function adminCandidacies(e, members) {
 
   return `
     <h2>${t('Gestion des candidatures')} <span class="muted small">${t('({n} reçue(s), {m} acceptée(s))', { n: e.candidacies.length, m: approvedCount })}</span></h2>
-    ${locked ? `<div class="alert warn">${t('Le vote a commencé : la liste des candidats est figée.')}</div>` : ''}
+    ${locked ? `<div class="alert warn">${t(e.runoff_of_position_id ? 'Seuls les candidats à égalité participent à ce tour. La liste est figée.' : 'Le vote a commencé : la liste des candidats est figée.')}</div>` : ''}
     ${e.unprintable.length ? `<div class="alert warn">${t(locked
       ? 'Le procès-verbal ne sait pas imprimer certains caractères de : {list}. Ils y sont remplacés par « □ » : avant de le signer, écrivez ces noms à la main.'
       : 'Le procès-verbal ne sait pas imprimer certains caractères de : {list}. Avant l’ouverture du vote, écrivez ces noms en lettres latines ou en caractères chinois : celui d’un candidat se corrige dans sa fiche (« Administration »), un titre ou un poste en recréant le scrutin.',
@@ -255,10 +261,11 @@ function adminCandidacies(e, members) {
 export async function renderElection(root, id) {
   const me = session.user;
   const isAdmin = me.role === 'admin';
-  const [{ election: e }, members] = await Promise.all([
-    api('GET', `/api/elections/${id}`),
-    isAdmin ? api('GET', '/api/admin/users?status=approved').then((r) => r.users.filter((u) => u.role === 'member')) : [],
-  ]);
+  const { election: e } = await api('GET', `/api/elections/${id}`);
+  // Les coordonnées des membres ne sont pas nécessaires quand la liste est figée.
+  const members = isAdmin && !e.candidates_locked
+    ? (await api('GET', '/api/admin/users?status=approved')).users.filter((u) => u.role === 'member') : [];
+  if (location.hash !== `#/election/${id}` || session.user?.id !== me.id) return;
 
   let body = '';
 
@@ -307,7 +314,7 @@ export async function renderElection(root, id) {
 
   const refresh = () => renderElection(root, id);
   bindCandidacy(root, id, refresh);
-  bindVoteForm(root, id, refresh);
+  bindVoteForm(root, id, refresh, me.id);
   if (isAdmin) bindAdmin(root, id, refresh);
 }
 
@@ -342,10 +349,17 @@ function bindCandidacy(root, id, refresh) {
   };
 }
 
-function bindVoteForm(root, id, refresh) {
+function bindVoteForm(root, id, refresh, accountId) {
   const form = root.querySelector('#vote-form');
   if (!form) return;
-  form.querySelectorAll('.ballot-position').forEach((fs) => {
+  const sections = [...form.querySelectorAll('.ballot-position')];
+  function updateCount() {
+    const n = sections.filter((fs) => fs.querySelector('input:checked')).length;
+    form.querySelector('progress').value = n;
+    form.querySelector('#ballot-count').textContent = t('Postes remplis : {n} / {total}', { n, total: sections.length });
+  }
+  updateCount();
+  sections.forEach((fs) => {
     const seats = Number(fs.dataset.seats);
     const inputs = [...fs.querySelectorAll('input')];
     const sync = (changed) => {
@@ -359,6 +373,7 @@ function bindVoteForm(root, id, refresh) {
           toast(t('{title} : {n} choix au maximum.', { title: fs.dataset.title, n: seats }), true);
         }
       }
+      updateCount();
       inputs.forEach((i) => i.closest('.candidate').classList.toggle('selected', i.checked));
     };
     inputs.forEach((i) => i.addEventListener('change', () => sync(i)));
@@ -372,7 +387,8 @@ function bindVoteForm(root, id, refresh) {
       const checked = [...fs.querySelectorAll('input:checked')];
       if (!checked.length) {
         toast(t('{title} : choisissez un candidat ou « Vote blanc ».', { title: fs.dataset.title }), true);
-        fs.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        fs.querySelector('input').focus({ preventScroll: true });
+        fs.scrollIntoView({ block: 'center' });
         return;
       }
       const picked = checked.filter((i) => i.value !== 'blank');
@@ -381,7 +397,12 @@ function bindVoteForm(root, id, refresh) {
       summary.push(`• ${fs.dataset.title} : ${names.length ? names.join(', ') : t('vote blanc')}`);
     }
     if (!confirm(`${t('Confirmez-vous votre vote ?')}\n\n${summary.join('\n')}\n\n${t('Ce choix est définitif.')}`)) return;
-    const vote = () => api('POST', `/api/elections/${id}/vote`, { choices }).then(() => t('Vote enregistré !'), (err) => {
+    const vote = () => api('POST', `/api/elections/${id}/vote`, { choices }, accountId).then(() => t('Vote enregistré !'), (err) => {
+      if (err.status === 412) {
+        form.reset();
+        form.replaceWith(Object.assign(document.createElement('div'), { className: 'alert err', textContent: err.message }));
+        throw err;
+      }
       if (err.status === 409) return err.message; // un bulletin est déjà arrivé : première réponse perdue, ou autre onglet
       throw err;
     });
@@ -443,17 +464,18 @@ function bindAdmin(root, id, refresh) {
 
   root.querySelectorAll('.runoff-form').forEach((f) => (f.onsubmit = async (ev) => {
     ev.preventDefault();
-    if (!confirm(t('Créer le second tour ? Les candidats à égalité y sont inscrits d\'office.'))) return;
+    if (!confirm(t('Créer le départage ? Les candidats à égalité y sont inscrits d\'office.'))) return;
     try {
       const { id: newId } = await api('POST', `/api/admin/elections/${id}/runoff`, {
         position_id: Number(f.dataset.position),
         starts_at: new Date(f.starts_at.value).toISOString(),
         ends_at: new Date(f.ends_at.value).toISOString(),
       });
-      toast(t('Second tour créé.'));
+      toast(t('Départage créé.'));
       location.hash = `#/election/${newId}`;
     } catch (err) {
       toast(err.message, true);
+      if (err.status === 409 && err.data?.runoff_id) location.hash = `#/election/${err.data.runoff_id}`;
     }
   }));
 

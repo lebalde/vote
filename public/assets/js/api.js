@@ -19,9 +19,10 @@ async function request(url, options) {
 }
 
 /** Requête JSON classique. */
-export const api = (method, url, body) => request(url, {
+export const api = (method, url, body, expectedAccount) => request(url, {
   method,
-  headers: { 'Content-Type': 'application/json', 'X-Lang': lang() },
+  headers: { 'Content-Type': 'application/json', 'X-Lang': lang(),
+    ...(expectedAccount != null && { 'X-Expected-Account': String(expectedAccount) }) },
   body: body ? JSON.stringify(body) : method === 'GET' ? undefined : '{}',
 });
 

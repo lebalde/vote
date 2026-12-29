@@ -50,8 +50,12 @@ a random password is printed **once** in the console and must be changed at firs
 - **Elections with one or more positions**, each with its number of seats; members apply and the board accepts or rejects.
 - **Secret ballot**: who voted and who they voted for are stored in two unrelated tables, and no screen links them. Known limits (several copies of the database taken during a vote, small elections) are listed in [docs/AUDIT.md](docs/AUDIT.md), in French.
   Blank votes, voter list frozen when voting opens, one vote per member.
+- **Explicit voting**. Every position requires a choice or an explicit blank vote. The candidate number identifies a candidacy within a round, including on the PDF. New election fingerprints include those numbers.
 - **Results like a paper election**: registered voters, voters, abstentions, blank and spoilt ballots, valid votes;
   printable **PDF report** with a SHA-256 fingerprint of the results; tie detection and **one-click run-off**.
+  Each tied position can lead to just one run-off. Its candidate list is fixed at creation.
+  If there is another tie, start from the latest round. Review any run-offs created before
+  migration 021 manually because earlier versions did not record the source position.
 - **Vote reminders** by email (announcement, then only to members who have not voted) plus a message for WeChat/WhatsApp groups.
 - **After closing, with no action from the board**: the database is rewritten and checked, a verified final backup replaces the copy taken
   during the vote, and members' documents are deleted after the delay you choose. If any of this fails, the board sees a red alert and the

@@ -318,7 +318,7 @@ function parsePositions(raw, electionTitle) {
 
 /** Une erreur d'année ou de fuseau horaire ne doit pas ouvrir un vote par accident (ni le fixer en l'an 10000). */
 function checkVoteDates(startsAt, endsAt) {
-  if (startsAt < Date.now() - 10 * 60 * 1000) throw new HttpError(400, "L'ouverture du vote doit être dans le futur.");
+  if (startsAt <= Date.now()) throw new HttpError(400, "L'ouverture du vote doit être dans le futur.");
   if (endsAt > Date.now() + 2 * 365 * 24 * 3600 * 1000) throw new HttpError(400, 'Dates invalides : vote prévu à plus de deux ans.');
 }
 
@@ -386,8 +386,8 @@ function createRunoff(req, res) {
   checkVoteDates(startsAt, endsAt);
   const id = audit.record(req.user, (log) => {
     const r = elections.createRunoff(Number(req.params.id), req.body?.position_id, startsAt, endsAt);
-    log('election.runoff', A('Second tour créé — {position} : {names} ({seats} siège(s)) — vote du {start} au {end}', {
-      position: r.position.title, names: r.tied.map((c) => c.name).join(', '), seats: r.seats, start: compact(startsAt), end: compact(endsAt) }));
+    log('election.runoff', A('Départage créé — {position} : {names} ({seats} siège(s)) — vote du {start} au {end}', {
+      position: r.position.title, names: r.tied.map((c) => `#${c.id} · ${c.name}`).join(', '), seats: r.seats, start: compact(startsAt), end: compact(endsAt) }));
     return r.id;
   });
   res.status(201).json({ id });
@@ -467,7 +467,7 @@ function reviewCandidacy(req, res) {
   audit.record(req.user, (log) => {
     const c = elections.review(Number(req.params.id), status, note);
     log('candidacy.review', [A(status === 'approved' ? 'Candidature de {name} ({position}, « {title} ») acceptée' : 'Candidature de {name} ({position}, « {title} ») refusée',
-      { name: c.name, position: c.position_title, title: c.election_title }), note ? A(' — motif : {note}', { note }) : '']);
+      { name: `#${c.id} · ${c.name}`, position: c.position_title, title: c.election_title }), note ? A(' — motif : {note}', { note }) : '']);
   });
   res.json({ ok: true });
 }
@@ -476,7 +476,7 @@ function addCandidate(req, res) {
   const program = cleanString(req.body?.program, 3000);
   audit.record(req.user, (log) => {
     const c = elections.addByAdmin(Number(req.params.id), Number(req.body?.user_id), program, req.body?.position_id);
-    log('candidate.add', A("Candidat inscrit d'office : {name} ({position}, « {title} »)", { name: c.name, position: c.position_title, title: c.election_title }));
+    log('candidate.add', A("Candidat inscrit d'office : {name} ({position}, « {title} »)", { name: `#${c.id} · ${c.name}`, position: c.position_title, title: c.election_title }));
   });
   res.status(201).json({ ok: true });
 }

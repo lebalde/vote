@@ -21,7 +21,8 @@ function fingerprint(election, results) {
     registered: results.registered, voters: results.voters,
     positions: results.positions.map((p) => ({
       title: p.title, seats: p.seats, blank: p.blank, null: p.null,
-      candidates: p.candidates.map((c) => [c.name, c.votes, c.elected]),
+      candidates: p.candidates.map((c) => election.fingerprint_version === 2
+        ? [c.id, c.name, c.votes, c.elected] : [c.name, c.votes, c.elected]),
     })),
   });
   return crypto.createHash('sha256').update(canonical).digest('hex');
@@ -116,7 +117,7 @@ function buildMinutes(election, results, lang = org.langue_par_defaut) {
       doc.moveDown(0.3);
       for (const c of p.candidates) {
         const mark = c.elected ? ELECTED : c.tied ? T('ÉGALITÉ') : '';
-        drawRow([c.name, c.votes === 1 ? T('1 voix', { n: 1 }) : T('{n} voix', { n: c.votes }), pct(c.votes, p.expressed, lang), mark], [width - 230, 80, 70, 80], { bold: c.elected });
+        drawRow([c.id == null ? c.name : `#${c.id} · ${c.name}`, c.votes === 1 ? T('1 voix', { n: 1 }) : T('{n} voix', { n: c.votes }), pct(c.votes, p.expressed, lang), mark], [width - 230, 80, 70, 80], { bold: c.elected });
       }
       if (!p.candidates.length) {
         doc.fillColor(GREY);

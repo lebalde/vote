@@ -14,10 +14,25 @@ function parseTrustProxy(value) {
   return /^\d+$/.test(value) ? Number(value) : value;
 }
 
+const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
+const DATA_DIR = path.resolve(ROOT_DIR, process.env.DATA_DIR || 'data');
+// Résoudre les liens existants même si la dernière partie du chemin reste à créer.
+function canonical(dir) {
+  const fs = require('node:fs');
+  if (fs.existsSync(dir)) return fs.realpathSync(dir);
+  const parent = path.dirname(dir);
+  if (parent === dir) throw new Error('Chemin de données inaccessible.');
+  return path.join(canonical(parent), path.basename(dir));
+}
+const relative = path.relative(canonical(PUBLIC_DIR), canonical(DATA_DIR));
+if (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith('..' + path.sep)) {
+  throw new Error('DATA_DIR doit être en dehors du répertoire public.');
+}
+
 module.exports = {
   ROOT_DIR,
-  PUBLIC_DIR: path.join(ROOT_DIR, 'public'),
-  DATA_DIR: path.resolve(ROOT_DIR, process.env.DATA_DIR || 'data'),
+  PUBLIC_DIR,
+  DATA_DIR,
   PORT: Number(process.env.PORT) || 3000,
   // Adresse d'écoute : « 127.0.0.1 » derrière un proxy installé sur la même machine ; vide = toutes les adresses
   HOST: process.env.HOST || undefined,

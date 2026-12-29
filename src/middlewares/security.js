@@ -1,6 +1,6 @@
 // En-têtes de sécurité HTTP et protection CSRF
 const { HttpError } = require('../utils/http');
-const { IS_PROD } = require('../config');
+const { IS_PROD, appUrl } = require('../config');
 
 const CSP = [
   "default-src 'self'", "img-src 'self' data:", "style-src 'self' 'unsafe-inline'", "script-src 'self'",
@@ -20,16 +20,20 @@ function securityHeaders(req, res, next) {
   res.set({
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
-    'Referrer-Policy': 'same-origin',
+    'Referrer-Policy': 'no-referrer',
     'Content-Security-Policy': CSP,
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
     'Cross-Origin-Opener-Policy': 'same-origin',
     'Cross-Origin-Resource-Policy': 'same-origin',
   });
+  // Les requêtes de production passent par le proxy HTTPS configuré.
+  if (IS_PROD && (!req.secure || req.get('host')?.toLowerCase() !== new URL(appUrl).host)) {
+    return res.status(403).set('Cache-Control', 'no-store').end();
+  }
   // HTTPS obligatoire pendant 1 an, une fois le site servi en HTTPS (production uniquement)
   if (IS_PROD && req.secure) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   // Les réponses de l'API contiennent des données personnelles : jamais en cache
-  if (req.path.startsWith('/api/')) res.set('Cache-Control', 'no-store');
+  if (/^\/api(?:\/|$)/i.test(req.path) || req.path === '/' || req.path === '/index.html') res.set('Cache-Control', 'no-store');
   next();
 }
 
@@ -48,9 +52,9 @@ function sameOrigin(req, res, next) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const origin = req.get('origin');
   if (!origin) return next(); // outils sans navigateur (tests, scripts) : aucun cookie d'un visiteur en jeu
-  let host = null;
-  try { host = new URL(origin).host; } catch { /* origine illisible : refusée */ }
-  if (host !== req.get('host')) return next(new HttpError(403, 'Requête refusée : origine inconnue.'));
+  let expected;
+  try { expected = new URL(`${req.protocol}://${req.get('host')}`).origin; } catch { /* adresse invalide */ }
+  if (!expected || origin !== expected) return next(new HttpError(403, 'Requête refusée : origine inconnue.'));
   next();
 }
 

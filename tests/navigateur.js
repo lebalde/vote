@@ -69,7 +69,7 @@ function seed() {
   users.setProofRequest(member.id, trap('motif-justificatif'));
 
   const ids = {};
-  for (const [phase, candidacyEnd, start, end] of [['candidacy', 1, 2, 3], ['upcoming', null, 1, 2], ['open', null, -1, 1], ['closed', null, -3, -1]]) {
+  for (const [phase, candidacyEnd, start, end] of [['candidacy', 1, 2, 3], ['upcoming', null, 1, 2], ['open', null, -1, 1], ['closed', null, -3, 1]]) {
     const id = ids[phase] = elections.create({ title: trap(`titre-${phase}`), description: trap(`description-${phase}`), candidacyEndsAt: candidacyEnd && days(candidacyEnd),
       startsAt: days(start), endsAt: days(end), positions: [{ title: trap(`poste-${phase}`), seats: 1 }] });
     const position = db.prepare('SELECT id FROM positions WHERE election_id = ?').get(id).id;
@@ -78,6 +78,12 @@ function seed() {
         .run(id, position, m.id, m.full_name, trap(`programme-${phase}-${m.id}`), phase === 'candidacy' ? 'rejected' : 'approved', phase === 'candidacy' ? trap(`refus-${m.id}`) : null);
     }
   }
+  // Deux voix différentes pour un seul siège, puis un départage programmé.
+  const [a, b] = elections.approvedCandidates(ids.closed);
+  elections.castVote(users.findById(member.id), ids.closed, { [a.position_id]: [a.id] });
+  elections.castVote(users.findById(rival.id), ids.closed, { [b.position_id]: [b.id] });
+  elections.closeNow(ids.closed);
+  ids.runoff = elections.createRunoff(ids.closed, a.position_id, days(1), days(2)).id;
   approvals.request(second, 'election.close', { electionId: ids.open, reason: trap('motif-cloture') });
   approvals.request(second, 'member.email', { member, emailAfter: 'autre@nav.test', reason: trap('motif-email') });
   audit.log(admin, 'test', audit.msg('Motif : {reason}', { reason: trap('journal') }));
@@ -321,6 +327,8 @@ async function lostAnswers({ evaluate, go }, base, electionId) {
   await evaluate(`location.hash = '#/election/${electionId}'; 0`);
   await until("!!document.querySelector('#vote-form')");
   await evaluate("document.querySelector('#vote-form input').click()");
+  assert.equal(await evaluate("document.querySelector('#vote-form progress').value"), 1);
+  assert.match(await evaluate("document.querySelector('#vote-form .candidate strong').textContent"), /^#\d+ · /);
   const before = votes();
   await cut(false); // la demande ne part même pas
   await submit('#vote-form');
@@ -400,6 +408,17 @@ async function main() {
         for (const route of routes) {
           await browser.go(`${base}/${route}`);
           await check(`${lang} ${email} ${route}`);
+          if (email === 'admin@nav.test') {
+            if (route === `#/election/${ids.closed}`) {
+              assert.ok(await browser.evaluate(`!!document.querySelector('a[href="#/election/${ids.runoff}"]')`));
+              assert.equal(await browser.evaluate("!!document.querySelector('.runoff-form')"), false);
+            }
+            if (route === `#/election/${ids.runoff}` || route === `#/election/${ids.upcoming}`) {
+              const editable = route === `#/election/${ids.upcoming}`;
+              assert.equal(await browser.evaluate("!!document.querySelector('#add-candidate-form')"), editable);
+              assert.equal(await browser.evaluate("!!document.querySelector('[data-review]')"), editable);
+            }
+          }
         }
         if (email !== 'membre@nav.test') { // fiche de chaque membre ouverte dans le formulaire « Modifier »
           const n = await browser.evaluate("document.querySelectorAll('[data-edit]').length");

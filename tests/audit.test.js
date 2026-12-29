@@ -139,6 +139,8 @@ test("dates d'un scrutin : ni dans le passé, ni dans un futur absurde", async (
   const create = (starts_at, ends_at) => admin('POST', '/api/admin/elections', { title: 'Dates', starts_at, ends_at, positions: [{ title: 'P', seats: 1 }] });
   assert.equal((await create('1970-01-01T00:00:00Z', h(48))).status, 400);
   assert.equal((await create(h(1), '+010000-01-01T00:00:00Z')).status, 400);
+  assert.equal((await create(h(-0.05), h(-0.01))).status, 400);
+  assert.equal((await create(h(-0.01), h(1))).status, 400);
   assert.equal((await create(h(1), h(48))).status, 201);
 });
 
@@ -200,6 +202,13 @@ test('se déconnecter rend la session inutilisable, même avec une copie du cook
   assert.equal(await me(), null);
 });
 
+test('limite de 72 octets appliquée aussi à la connexion', async () => {
+  const password = 'é'.repeat(36);
+  const user = { password_hash: users.hashPassword(password) };
+  assert.equal(await users.checkPassword(user, password), true);
+  assert.equal(await users.checkPassword(user, password + 'X'), false);
+});
+
 test('mot de passe de plus de 72 octets refusé (bcrypt ne lirait pas la fin)', async () => {
   const m = client();
   await m('POST', '/api/auth/login', { email: 'm3@audit.test', password: 'tortue-verte-1' });
@@ -228,7 +237,7 @@ test('pendant un vote, le bureau ne peut retirer personne de la liste des votant
   assert.equal(await status(voter, 'pending'), 409);
   const m = client();
   await m('POST', '/api/auth/login', { email: 'liste@audit.test', password: 'tortue-verte-1' });
-  assert.equal((await m('POST', `/api/elections/${id}/vote`, { choices: {} })).status, 200);
+  assert.equal((await m('POST', `/api/elections/${id}/vote`, { choices: { [db.prepare('SELECT id FROM positions WHERE election_id = ?').get(id).id]: [] } })).status, 200);
   assert.equal(await status(late, 'rejected'), 200); // validé après l'ouverture : il n'était pas sur la liste
 
   await closeVote(id);

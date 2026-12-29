@@ -4,8 +4,10 @@
 const { backup, MIN_VOTERS } = require('../src/services/backup.service');
 
 try {
-  const { postponed, file, removed } = backup({ keep: Number(process.argv[2]) || 30 });
-  if (postponed) console.log(`Vote en cours avec moins de ${MIN_VOTERS} votants : sauvegarde reportée, pour protéger le secret du vote.`);
+  const keep = process.argv[2] === undefined ? 30 : Number(process.argv[2]);
+  if (!Number.isFinite(keep)) throw new Error('Le nombre de sauvegardes à conserver doit être un entier positif.');
+  const { postponed, file, removed } = backup({ keep });
+  if (postponed) console.log(`Ouverture du vote ou groupe de moins de ${MIN_VOTERS} votants : sauvegarde reportée, pour protéger le secret du vote.`);
   else console.log(`Sauvegarde créée : ${file}`);
   if (removed) console.log(`${removed} ancienne(s) sauvegarde(s) supprimée(s).`);
 } catch (err) {

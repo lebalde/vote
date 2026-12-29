@@ -72,6 +72,12 @@ function applyStaticTexts() {
   document.querySelector('.footer').textContent = t('Vote électronique à bulletin secret');
 }
 
+// Sur un appareil partagé, ne pas restaurer un bulletin ou une fiche depuis l'historique.
+window.addEventListener('pagehide', () => {
+  root.replaceChildren();
+  document.getElementById('nav').replaceChildren();
+});
+window.addEventListener('pageshow', (event) => { if (event.persisted) location.reload(); });
 window.addEventListener('hashchange', router);
 window.addEventListener('langchange', router); // menu de langue : on réaffiche la page
 api('GET', '/api/organisation')

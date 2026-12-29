@@ -17,7 +17,7 @@ const A = audit.msg;
 const passwordOk = (p) => typeof p === 'string' && p.length >= security.passwordMinLength;
 /** bcrypt n'utilise que les 72 premiers octets : au-delà, deux mots de passe différents seraient acceptés l'un pour l'autre. */
 const rejectTooLong = (p) => {
-  if (typeof p === 'string' && Buffer.byteLength(p) > 72) throw new HttpError(400, 'Mot de passe trop long : 72 caractères au maximum.');
+  if (typeof p === 'string' && Buffer.byteLength(p) > 72) throw new HttpError(400, 'Mot de passe trop long : 72 octets UTF-8 au maximum.');
 };
 
 const uploading = new Set(); // membres dont un fichier est en cours de contrôle
@@ -72,7 +72,7 @@ async function login(req, res) {
   const matches = await inTurn(res, () => users.checkPassword(user, password));
   // Relu après le calcul : un mot de passe remplacé entre-temps n'ouvre plus de session
   const current = user && users.findById(user.id);
-  if (!matches || current?.password_hash !== user?.password_hash || !current) throw new HttpError(401, 'E-mail ou mot de passe incorrect.');
+  if (!matches || !current || current.password_hash !== user.password_hash || current.email !== user.email) throw new HttpError(401, 'E-mail ou mot de passe incorrect.');
   openSession(res, current);
   res.json({ user: publicUser(current) });
 }

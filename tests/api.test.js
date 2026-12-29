@@ -55,8 +55,8 @@ function checkJournal(method, url, status, before) {
 /** Petit client HTTP qui conserve son cookie de session (un « navigateur » par utilisateur). */
 function client() {
   let cookie = '';
-  const send = async (method, url, { json, form } = {}) => {
-    const headers = { cookie };
+  const send = async (method, url, { json, form, extra } = {}) => {
+    const headers = { cookie, ...extra };
     let body;
     if (form) body = form;
     else { headers['Content-Type'] = 'application/json'; body = json ? JSON.stringify(json) : method === 'GET' ? undefined : '{}'; }
@@ -68,7 +68,7 @@ function client() {
     const type = res.headers.get('content-type') || '';
     return { status: res.status, type, csp: res.headers.get('content-security-policy'), body: type.includes('json') ? await res.json() : Buffer.from(await res.arrayBuffer()) };
   };
-  const call = (method, url, json) => send(method, url, { json });
+  const call = (method, url, json, extra) => send(method, url, { json, extra });
   call.form = (method, url, form) => send(method, url, { form });
   return call;
 }
@@ -691,15 +691,23 @@ test('bulletin à plusieurs postes : nombre de choix limité aux sièges, vote b
   const { body } = await mamadou('GET', `/api/elections/${ids.bureau}`);
   const c = Object.fromEntries(body.election.candidates.map((x) => [x.name, x.id]));
   const kadiatouSg = c['Kadiatou Condé'];
+  for (const choices of [{}, { [ids.sg]: [kadiatouSg] }, { [ids.sg]: [], [ids.cac]: null }]) {
+    assert.equal((await mamadou('POST', `/api/elections/${ids.bureau}/vote`, { choices })).status, 400);
+  }
+  assert.equal((await mamadou('GET', `/api/elections/${ids.bureau}`)).body.election.has_voted, false);
   // Trop de choix, candidat d'un autre poste, poste inconnu
   assert.equal((await mamadou('POST', `/api/elections/${ids.bureau}/vote`,
-    { choices: { [ids.cac]: body.election.candidates.filter((x) => x.position_id === ids.cac).map((x) => x.id) } })).status, 400);
-  assert.equal((await mamadou('POST', `/api/elections/${ids.bureau}/vote`, { choices: { [ids.cac]: [kadiatouSg] } })).status, 400);
-  assert.equal((await mamadou('POST', `/api/elections/${ids.bureau}/vote`, { choices: { 99999: [] } })).status, 400);
+    { choices: { [ids.sg]: [], [ids.cac]: body.election.candidates.filter((x) => x.position_id === ids.cac).map((x) => x.id) } })).status, 400);
+  assert.equal((await mamadou('POST', `/api/elections/${ids.bureau}/vote`, { choices: { [ids.sg]: [], [ids.cac]: [kadiatouSg] } })).status, 400);
+  assert.equal((await mamadou('POST', `/api/elections/${ids.bureau}/vote`, { choices: { [ids.sg]: [], [ids.cac]: [], 99999: [] } })).status, 400);
 
   const cac = body.election.candidates.filter((x) => x.position_id === ids.cac);
   const tard = client();
   assert.equal((await tard('POST', '/api/auth/login', { email: 'tard@test.org', password: 'tortue-verte-1' })).status, 200);
+  const stale = await mamadou('POST', `/api/elections/${ids.bureau}/vote`,
+    { choices: { [ids.sg]: [], [ids.cac]: [] } }, { 'X-Expected-Account': String(ids.kadiatou) });
+  assert.equal(stale.status, 412);
+  assert.equal((await mamadou('GET', `/api/elections/${ids.bureau}`)).body.election.has_voted, false);
   const votes = [
     [mamadou, { [ids.sg]: [kadiatouSg], [ids.cac]: [cac[0].id, cac[1].id] }],
     [kadiatou, { [ids.sg]: [kadiatouSg], [ids.cac]: [] }],             // blanc pour les commissaires
@@ -801,7 +809,7 @@ test('rappel de vote : annonce à tous avant le vote, relance des seuls non-vota
   // Pendant le vote : seuls ceux de la liste des votants qui n'ont pas voté
   setPhase(ids.upcoming, 'open');
   const { body: d } = await admin('GET', `/api/elections/${ids.upcoming}`);
-  await mamadou('POST', `/api/elections/${ids.upcoming}/vote`, { choices: {} }); // vote blanc
+  await mamadou('POST', `/api/elections/${ids.upcoming}/vote`, { choices: Object.fromEntries(d.election.positions.map((p) => [p.id, []])) }); // vote blanc
   const relance = await admin('POST', `/api/admin/elections/${ids.upcoming}/reminder`, {});
   assert.equal(relance.body.recipients, d.election.eligible_voters - 1);
   assert.ok(!outbox.slice(-relance.body.sent).some((m) => m.to === 'mamadou@test.org'));
@@ -813,12 +821,27 @@ test('second tour en un clic : seuls les candidats à égalité, pour les siège
   const h = (n) => new Date(Date.now() + n * 3600e3).toISOString();
   const { body: e } = await admin('GET', `/api/elections/${ids.tie}`);
   const position = e.election.results.positions[0];
-  const res = await admin('POST', `/api/admin/elections/${ids.tie}/runoff`, { position_id: position.id, starts_at: h(1), ends_at: h(24) });
-  assert.equal(res.status, 201);
+  const create = () => admin('POST', `/api/admin/elections/${ids.tie}/runoff`, { position_id: position.id, starts_at: h(1), ends_at: h(24) });
+  const responses = await Promise.all([create(), create()]);
+  assert.deepEqual(responses.map((r) => r.status).sort(), [201, 409]);
+  const res = responses.find((r) => r.status === 201);
+  assert.equal(responses.find((r) => r.status === 409).body.runoff_id, res.body.id);
+  const source = (await admin('GET', `/api/elections/${ids.tie}`)).body.election;
+  assert.equal(source.results.positions[0].runoff_id, res.body.id);
+  assert.equal(source.results.fingerprint, e.election.results.fingerprint);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM audit_log WHERE action = 'election.runoff'").get().n, 1);
   const { body: r } = await admin('GET', `/api/elections/${res.body.id}`);
   assert.match(r.election.title, /^Second tour — Trésorier/);
   assert.deepEqual(r.election.positions.map((p) => p.seats), [1]);
   assert.deepEqual(r.election.candidates.map((c) => c.name).sort(), position.candidates.filter((c) => c.tied).map((c) => c.name).sort());
+  assert.equal(r.election.runoff_of_position_id, position.id);
+  assert.equal(r.election.candidates_locked, true);
+  const url = `/api/admin/elections/${res.body.id}/candidates`;
+  assert.equal((await admin('POST', url, { user_id: ids.mamadou })).status, 409);
+  const review = `/api/admin/candidates/${r.election.candidates[0].id}/status`;
+  assert.equal((await admin('POST', review, { status: 'rejected' })).status, 409);
+  const refreshed = (await admin('GET', `/api/elections/${res.body.id}`)).body.election;
+  assert.deepEqual(refreshed.candidates, r.election.candidates);
   // Pas d'égalité : refusé
   const { body: b } = await admin('GET', `/api/elections/${ids.bureau}`);
   const noTie = await admin('POST', `/api/admin/elections/${ids.bureau}/runoff`, { position_id: b.election.results.positions[0].id, starts_at: h(1), ends_at: h(24) });

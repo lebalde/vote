@@ -45,7 +45,7 @@ const voters = Array.from({ length: 12 }, (_, i) => users.create({ full_name: `M
 db.prepare('UPDATE users SET approved_at = ?').run(iso(-20));
 const open = (title) => {
   const id = elections.create({ title, description: '', candidacyEndsAt: null, startsAt: new Date(iso(-1)), endsAt: new Date(iso(1)), positions: [{ title: 'P', seats: 1 }] });
-  for (const u of voters) elections.castVote(users.findById(u.id), id, {});
+  for (const u of voters) elections.castVote(users.findById(u.id), id, { [elections.positionsOf(id)[0].id]: [] });
   return id;
 };
 let first;
@@ -53,6 +53,30 @@ let first;
 test('droits : fichiers anciens trop ouverts, corrigés au démarrage', { skip: process.platform === 'win32' && 'droits Unix' }, () => {
   assert.deepEqual(modesAtStart, OLD.map(() => 0o600));
   for (const d of ['', 'uploads', 'backups']) assert.equal(fs.statSync(path.join(tmp, 'data', d)).mode & 0o777, 0o700, d);
+});
+
+test('sauvegardes : une rétention incorrecte laisse toutes les copies intactes', () => {
+  const before = dated();
+  for (const keep of [0, -1, 0.5, NaN]) assert.throws(() => backup({ keep }), /entier positif/);
+  assert.deepEqual(dated(), before);
+});
+
+test('sauvegardes : ouverture pendant la copie, aucune sauvegarde datée ni temporaire conservée', (t) => {
+  const original = DatabaseSync.prototype.exec;
+  const before = fs.readdirSync(DIR).sort();
+  let id;
+  t.mock.method(DatabaseSync.prototype, 'exec', function (sql) {
+    if (sql.startsWith('VACUUM INTO')) {
+      id = elections.create({ title: 'Ouverture', description: '', startsAt: new Date(), endsAt: new Date(iso(1)), positions: [{ title: 'P', seats: 1 }] });
+    }
+    return original.call(this, sql);
+  });
+  try {
+    assert.deepEqual(backup(), { postponed: true });
+    assert.deepEqual(fs.readdirSync(DIR).sort(), before);
+  } finally {
+    if (id) db.prepare('DELETE FROM elections WHERE id = ?').run(id);
+  }
 });
 
 test('clôture : la sauvegarde finale remplace seule la copie faite pendant le vote, et elle est vérifiée', () => {
@@ -146,7 +170,7 @@ test('un autre programme écrit dans la base (npm run admin…) : le vote attend
   const impatient = new DatabaseSync(file);
   assert.throws(() => impatient.exec('BEGIN IMMEDIATE'), /locked/); // la base est bien occupée
   impatient.close();
-  elections.castVote(users.findById(voters[0].id), id, {});
+  elections.castVote(users.findById(voters[0].id), id, { [elections.positionsOf(id)[0].id]: [] });
   assert.ok(elections.hasVoted(voters[0].id, id));
   if (other.exitCode === null) await new Promise((r) => other.once('exit', r));
   setElection(id, { ends_at: iso(-0.001) });

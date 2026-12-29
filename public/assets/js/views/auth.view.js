@@ -11,14 +11,14 @@ import { fillInstitutions } from '../universities.js';
 
 export function renderLogin(root) {
   root.innerHTML = `
-    <div class="card narrow">
+    <div class="card narrow login-panel">
       <h1>${t('Connexion')}</h1>
       <p class="sub">${t('Accédez à l\'espace de vote {sigle}.', { sigle: esc(L(org.sigle)) })}</p>
       <form id="login-form">
-        <label>${t('Adresse e-mail')}</label>
-        <input name="email" type="email" required autocomplete="email">
-        <label>${t('Mot de passe')}</label>
-        <input name="password" type="password" required autocomplete="current-password">
+        <label for="login-email">${t('Adresse e-mail')}</label>
+        <input id="login-email" name="email" type="email" required autocomplete="email">
+        <label for="login-password">${t('Mot de passe')}</label>
+        <input id="login-password" name="password" type="password" required autocomplete="current-password">
         <button class="btn block">${t('Se connecter')}</button>
       </form>
       <p class="center forgot"><a href="#/mot-de-passe-oublie">${t('Mot de passe oublié ?')}</a></p>
@@ -32,7 +32,14 @@ export function renderLogin(root) {
   root.querySelector('#login-form').onsubmit = async (e) => {
     e.preventDefault();
     const form = e.target;
-    const reply = await waiting(form, t('Connexion en cours… Gardez cette page ouverte.'), () => api('POST', '/api/auth/login', formData(form)));
+    const reply = await waiting(form, t('Connexion en cours… Gardez cette page ouverte.'), async () => {
+      const login = await api('POST', '/api/auth/login', formData(form));
+      const current = await api('GET', '/api/auth/me');
+      if (current.user?.id !== login.user.id) {
+        throw Object.assign(new Error(t('Connexion non conservée. Ouvrez le site dans un nouvel onglet et autorisez les cookies de ce site.')), { status: 401 });
+      }
+      return current;
+    });
     if (!reply) return;
     session.user = reply.user;
     await syncUserLang(session.user);

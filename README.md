@@ -1,4 +1,6 @@
-# AESGB Vote
+# AESGB Vote 1.1.0
+
+Pour commencer, consultez le [rapport de contrôle](AUDIT-1.1.0.md), le [guide Windows](TEST-WINDOWS.md) ou le [guide serveur](docs/DEPLOIEMENT.md).
 
 Application de vote en ligne de l'**Association des Étudiants et Stagiaires Guinéens de Beijing (AESGB)** :
 inscription en ligne des membres, puis envoi de leur document justificatif (ou import Excel par le bureau), validation de chaque compte par le bureau,
@@ -22,6 +24,8 @@ L'interface existe en **français et en anglais** : chaque membre choisit sa lan
 
 ## Démarrage rapide
 
+[Démonstration sur Windows](TEST-WINDOWS.md) · [Préparer le déploiement](docs/DEPLOIEMENT.md)
+
 Prérequis : **Node.js 22.13 ou plus récent**.
 
 ```bash
@@ -38,6 +42,7 @@ sans `ADMIN_PASSWORD`, un mot de passe aléatoire est affiché **une seule fois*
 |---------------|------------------------------------------------------------|
 | `npm start`   | Lance l'application                                        |
 | `npm run dev` | Lance l'application et la redémarre à chaque modification |
+| `npm run check:prod` | Vérifie les réglages de production sans lancer le serveur |
 | `npm test`    | Exécute les tests automatiques                             |
 | `npm run test:navigateur` | Textes piégés, documents affichés, puis réseau coupé pendant un vote, dans un vrai navigateur (Chrome, Chromium ou Edge) ; une seule partie : `-- pages`, `-- documents` ou `-- reseau` |
 | `npm run test:repetition` | Un scrutin complet avec le vrai serveur : import, inscription en ligne, activation, documents, validation des comptes, votes, sauvegardes, clôture à deux, sauvegarde finale, puis restauration de la base et des documents dans un dossier vide (moins d'une minute) |
@@ -162,7 +167,8 @@ le bouton « Bureau complet » propose les 7 postes des statuts, modifiables), o
 (« Commissaires aux comptes », 2 sièges). Si les postes sont élus à des dates différentes, on crée un scrutin par date.
 
 - Chaque membre peut se porter candidat à **un poste par scrutin** ; le bureau accepte ou refuse.
-- Sur le bulletin, il y a une rubrique par poste : un candidat (ou jusqu'à N pour N sièges), ou **vote blanc**.
+- Sur le bulletin, il y a une rubrique par poste : un candidat (ou jusqu'à N pour N sièges), ou **vote blanc**. Le compteur indique les postes remplis. Chaque poste exige une réponse explicite.
+- Le numéro précédé de # identifie la candidature pour ce tour dans le bulletin, le résumé, les résultats et le PDF. Deux homonymes ont deux numéros différents. La commission communique les numéros aux électeurs avant chaque tour.
 - Les postes pourvus par nomination ne passent pas par l'application.
 
 ### 3. Déroulement d'un scrutin
@@ -213,7 +219,11 @@ c'est au bureau de refuser le compte, **avant l'ouverture du vote** (ensuite, la
   sur le site : une copie modifiée ne correspondrait plus. Les noms peuvent y être écrits en lettres latines (pular compris), grecques ou
   cyrilliques et en chinois ; pour une autre écriture (arabe, N'Ko…), le bureau est averti sur la page du scrutin.
 - **Second tour en un clic** : en cas d'égalité pour le dernier siège, le bureau crée un second tour avec les seuls
-  candidats à égalité, pour les sièges restants.
+  candidats à égalité, pour les sièges restants. Leurs noms et leur liste sont figés dès la création.
+  Le bouton **Voir le départage** ouvre le scrutin existant, même après sa clôture.
+  Si les candidats restent à égalité, créez le départage suivant depuis les résultats du dernier tour.
+  Pour reprogrammer un départage avant son ouverture, supprimez le scrutin à venir puis recréez-le depuis le poste d’origine.
+  Voir [la procédure de mise à jour](docs/DEPLOIEMENT.md#10-mettre-à-jour-lapplication) pour les anciennes bases.
 - **Après la clôture, sans action du bureau** : en moins d'une minute, l'application réécrit la base et vérifie que le journal
   temporaire est vide (secret du vote), puis crée la **sauvegarde finale**, la relit pour la vérifier et supprime la copie faite pendant
   le vote. Si une de ces opérations échoue, une **alerte rouge** s'affiche en haut de « Administration », une ligne est inscrite au
@@ -356,6 +366,8 @@ aesgb-vote/
 │   │   │   ├── 017_double_validation.sql       # Demandes à confirmer par un second administrateur
 │   │   │   ├── 018_apres_la_cloture.sql        # Contrôles et sauvegarde finale après la clôture
 │   │   │   ├── 019_inscription_en_ligne.sql    # Comptes inscrits en ligne par les membres eux-mêmes
+│   │   │   ├── 022_empreinte_candidatures.sql  # Numéros des candidats dans les nouvelles empreintes
+│   │   │   ├── 021_second_tour.sql            # Un départage par poste d’origine
 │   │   │   ├── 020_pays.sql                    # Pays de résidence (si l'organisme le demande)
 │   │   │   ├── 007_postes_et_vote_blanc.sql         # Postes, sièges, vote blanc, liste des votants arrêtée
 │   │   │   └── 008_journal_du_bureau.sql            # Journal des actions du bureau
@@ -425,6 +437,7 @@ aesgb-vote/
 │           └── views/          # Pages : connexion, scrutins, vote, admin, compte
 │
 ├── tests/
+│   ├── second-tour.test.js     # Départages par poste et migration depuis la version 20
 │   ├── api.test.js             # Tests automatiques de l'API
 │   ├── inscription.test.js     # Inscription en ligne avec la configuration réelle de l'AESGB
 │   ├── organisation-variante.js # Copie temporaire de organisation.json avec quelques réglages changés
@@ -520,7 +533,7 @@ Les paramètres se règlent dans le fichier `.env` (modèle : `.env.example`).
 - **Se déconnecter révoque la session** côté serveur : une copie du cookie ne sert plus à rien.
 - **Mots de passe faciles à deviner refusés** : mots courants, nom ou e-mail du membre, sigle et ville de l'organisme, pays de ses
   téléphones et mots choisis dans `organisation.json` (`mots_de_passe_interdits`), même suivis de chiffres, et chiffres seuls.
-- Mots de passe limités à 72 caractères (au-delà, bcrypt ignorerait la fin). Adresses e-mail acceptées dans tous les alphabets, sous une seule écriture : ni nom, ni commentaire, ni lettres jumelles dans le domaine.
+- Mots de passe limités à 72 octets UTF-8 (au-delà, bcrypt ignorerait la fin). Adresses e-mail acceptées dans tous les alphabets, sous une seule écriture : ni nom, ni commentaire, ni lettres jumelles dans le domaine.
 - **Compte pas encore validé, ou refusé** par le bureau : aucun accès aux scrutins, candidats, résultats et procès-verbaux. **Administrateur désactivé** : plus aucun droit, immédiatement.
 - **Fichiers envoyés lus dans un processus séparé** (PDF, images, Excel), un par un, sans accès à la base, aux secrets, à l'écriture ni aux
   autres programmes, avec 30 secondes et 384 Mo de mémoire JavaScript au plus. Un fichier piégé n'arrête que ce processus, pas le site.
@@ -556,8 +569,7 @@ Les paramètres se règlent dans le fichier `.env` (modèle : `.env.example`).
   un compte en y mettant leur propre adresse puis en demandant un lien ; mais l'ancienne adresse est aussitôt prévenue, la modification est inscrite au journal (qui ne peut être ni modifié ni effacé depuis l'application),
   et le membre ne peut plus se connecter, ce qu'il remarque. Confiez l'administration à plusieurs personnes et relisez le
   journal après chaque scrutin.
-- **Dépendances surveillées** : `npm audit` ne signale aucune faille élevée. Restent des alertes modérées sur `glob`,
-  utilisé par `exceljs` pour créer des archives, une fonction que l'application n'emploie pas.
+- **Dépendances**. Relancez `npm audit --omit=dev` avant le déploiement. Certains composants indirects d’ExcelJS restent dépréciés, dont `glob`. Voir le [rapport de contrôle](AUDIT-1.1.0.md).
 - Faille découverte ? Voir [SECURITY.md](SECURITY.md) : la signaler en privé, pas dans une discussion publique.
 
 ## Tests
@@ -566,7 +578,7 @@ Les paramètres se règlent dans le fichier `.env` (modèle : `.env.example`).
 npm test
 ```
 
-Les 160 tests (deux d'entre eux, sur les droits des fichiers, ne tournent que sous Linux et macOS) utilisent une base temporaire et vérifient notamment : inscription en ligne avec la configuration réelle de l'AESGB (formulaire public sans aucun fichier, document envoyé seulement après la confirmation de l'adresse, même réponse pour une adresse déjà inscrite, e-mails sans texte du visiteur même si le lien est redemandé, e-mails renvoyés et bureau alerté si la messagerie refuse, limites et plafonds, validation seulement après confirmation de l'adresse et réception du document, décision annoncée au membre, suppression des inscriptions jamais confirmées), un membre ne voit des autres que ce que présente le bulletin, un compte pas encore validé ou refusé ne voit aucun scrutin, création des comptes par le bureau (formulaire et import Excel, erreurs par ligne, adresses déjà inscrites ignorées, taille maximale des fichiers), aucun mot de passe avant l'activation, lien d'activation par e-mail (sans envoi réel) jamais montré au bureau, lien à usage unique et à durée limitée, fichier des liens non envoyés avec message prêt à copier et lien WhatsApp, nouveau lien d'activation refusé pour un compte activé, stagiaires, doublons signalés, scrutins à plusieurs postes et sièges, vote blanc, procès-verbal, égalité au dernier siège, liste des votants arrêtée à l'ouverture, procès-verbal PDF et noms dans plusieurs alphabets, rappels de vote, second tour, modification des fiches, journal du bureau, traductions complètes et langue de chaque membre (interface, erreurs, e-mails, journal du bureau), absence de mot de passe par défaut, en-têtes de sécurité, requêtes d'autres sites refusées, adaptation à un autre organisme (organisation.json), aucun résultat partiel pendant le vote, ordre des votes effacé jusque dans le fichier de la base, nombre d'inscrits figé à l'ouverture, aucun votant retiré pendant le vote, double validation, scrutins avec votes impossibles à supprimer, dates de vote cohérentes, réécriture différée si un autre programme lit la base, sauvegarde finale vérifiée et alertes après la clôture, suppression automatique des documents, décisions annulées si le journal ne peut pas être écrit ou si le disque est plein, vote accepté même si un autre programme écrit dans la base, blocage d'un compte impossible depuis une autre adresse, page rechargée pendant l'attente d'une connexion, clé des sessions jamais courte, session révoquée à la déconnexion, PDF, images et fichiers Excel piégés, antivirus (simulé), administrateurs nommés,
+Les tests automatisés (deux d'entre eux, sur les droits des fichiers, ne tournent que sous Linux et macOS) utilisent une base temporaire et vérifient notamment : inscription en ligne avec la configuration réelle de l'AESGB (formulaire public sans aucun fichier, document envoyé seulement après la confirmation de l'adresse, même réponse pour une adresse déjà inscrite, e-mails sans texte du visiteur même si le lien est redemandé, e-mails renvoyés et bureau alerté si la messagerie refuse, limites et plafonds, validation seulement après confirmation de l'adresse et réception du document, décision annoncée au membre, suppression des inscriptions jamais confirmées), un membre ne voit des autres que ce que présente le bulletin, un compte pas encore validé ou refusé ne voit aucun scrutin, création des comptes par le bureau (formulaire et import Excel, erreurs par ligne, adresses déjà inscrites ignorées, taille maximale des fichiers), aucun mot de passe avant l'activation, lien d'activation par e-mail (sans envoi réel) jamais montré au bureau, lien à usage unique et à durée limitée, fichier des liens non envoyés avec message prêt à copier et lien WhatsApp, nouveau lien d'activation refusé pour un compte activé, stagiaires, doublons signalés, scrutins à plusieurs postes et sièges, vote blanc, procès-verbal, égalité au dernier siège, liste des votants arrêtée à l'ouverture, procès-verbal PDF et noms dans plusieurs alphabets, rappels de vote, second tour, modification des fiches, journal du bureau, traductions complètes et langue de chaque membre (interface, erreurs, e-mails, journal du bureau), absence de mot de passe par défaut, en-têtes de sécurité, requêtes d'autres sites refusées, adaptation à un autre organisme (organisation.json), aucun résultat partiel pendant le vote, ordre des votes effacé jusque dans le fichier de la base, nombre d'inscrits figé à l'ouverture, aucun votant retiré pendant le vote, double validation, scrutins avec votes impossibles à supprimer, dates de vote cohérentes, réécriture différée si un autre programme lit la base, sauvegarde finale vérifiée et alertes après la clôture, suppression automatique des documents, décisions annulées si le journal ne peut pas être écrit ou si le disque est plein, vote accepté même si un autre programme écrit dans la base, blocage d'un compte impossible depuis une autre adresse, page rechargée pendant l'attente d'une connexion, clé des sessions jamais courte, session révoquée à la déconnexion, PDF, images et fichiers Excel piégés, antivirus (simulé), administrateurs nommés,
 téléphone principal obligatoire, numéros de tous pays (guinéens, chinois fixes et portables, internationaux), identifiant WeChat facultatif, pays de résidence si l'organisme le demande (nom ou code accepté, fichier Excel, journal), établissement en anglais et en chinois, mot de passe oublié (ancien mot de passe valable jusqu'au bout, même réponse et aucun e-mail pour une adresse inconnue, lien précédent annulé, expiration), ancienne adresse prévenue, limite de tentatives par compte,
 rejet des faux fichiers (justificatif, Excel), accès aux justificatifs, dépôt et examen des candidatures, respect des phases,
 liste figée pendant le vote, interdiction du double vote, confidentialité des résultats et secret du bulletin.
