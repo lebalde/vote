@@ -1,0 +1,311 @@
+AESGB VOTE — RÉSULTATS DES VÉRIFICATIONS
+Archive aesgb-vote.zip — SHA-256 1DAB716F71A2270CBCFCE2788AF3AAC0D0D8AA47919DFFEAFAFE899C9DE7B587
+Archive extraite dans un dossier neuf, puis npm ci --ignore-scripts. Le 24/12/2026 à 09 h 50 (UTC+8). Windows 11, Node.js v26.15.0, npm 11.21.3
+Produit par l'équipe technique : ces résultats ne remplacent pas un avis indépendant. Chaque commande est dans l'archive et peut être relancée.
+Tests, répétitions et navigateur lancés en trois files en même temps ; essais de charge ensuite, un par un, sans autre essai en parallèle, sur un PC en usage normal (d'autres logiciels étaient ouverts).
+Non vérifié ici : Linux (droits des fichiers, systemd, nouveautés de cette version), antivirus ClamAV réel (un faux service le remplace dans les tests), serveur réel, HTTPS, envoi réel d'e-mails, vrais téléphones, Safari et Firefox (essai du navigateur : Edge).
+
+=== npm test ===
+✔ refuse l'accès aux scrutins sans connexion (542.609ms)
+✔ refuse un mauvais mot de passe (617.6436ms)
+✔ seul le bureau crée des comptes validés ; une inscription en ligne attend sa confirmation, et le bureau peut la supprimer (96.0762ms)
+✔ le bureau crée un compte : validé, sans aucun mot de passe, et le lien d'activation part par e-mail (14.6064ms)
+✔ compte non activé : aucun mot de passe n'ouvre le compte ; le lien l'active et ne sert qu'une fois (2222.1349ms)
+✔ deux membres activent chacun leur compte avec leur propre lien (1556.2216ms)
+✔ refuse un profil inconnu, un e-mail invalide ou un téléphone manquant, avec un message clair (20.7034ms)
+✔ accepte comme numéro principal tout numéro valide, quel que soit le pays (0.5317ms)
+✔ refuse un numéro principal sans indicatif pour « Autre pays » ou avec des lettres (0.5395ms)
+✔ enregistre deux téléphones, un WeChat et un établissement en chinois sans les altérer (823.4729ms)
+✔ la liste des universités suggérées est complète et sans doublon (1.3156ms)
+✔ le modèle Excel contient les colonnes attendues et un mode d'emploi (217.9351ms)
+✔ un fichier avec des erreurs n'importe rien et indique chaque ligne à corriger (1538.3936ms)
+✔ un fichier correct crée les comptes validés et envoie à chacun son lien d’activation (1307.858ms)
+✔ e-mail impossible : le fichier contient le lien d'activation à transmettre soi-même (984.9865ms)
+✔ nouveau lien d'activation pour un membre qui n'a pas activé son compte ; jamais pour un compte activé (14.0755ms)
+✔ refuse un fichier qui n'est pas un Excel .xlsx (2.4051ms)
+✔ taille des fichiers : 15 Mo pour l’Excel des membres, 5 Mo pour un document, et la même limite partout (2925.4887ms)
+✔ seul l'administrateur peut consulter un justificatif (343.0669ms)
+✔ l'administrateur crée un scrutin avec appel à candidatures (10.9334ms)
+✔ un membre non validé ne peut pas se porter candidat (8.7981ms)
+✔ un membre validé dépose sa candidature, une seule fois (386.7637ms)
+✔ le bureau accepte les candidatures, qui deviennent publiques (12.5123ms)
+✔ on ne vote pas pendant l'appel à candidatures (3.8308ms)
+✔ on ne dépose plus de candidature après la date limite (694.5934ms)
+✔ un membre validé vote une seule fois (19.3284ms)
+✔ la liste des candidats est figée pendant le vote (2.359ms)
+✔ les résultats sont cachés aux membres tant que le vote est ouvert (2.9761ms)
+✔ pendant le vote, même le bureau ne voit aucun résultat partiel, et ne peut pas supprimer le scrutin (6.1098ms)
+✔ l'ordre des votes n'est conservé nulle part (tables sans rowid) (0.3806ms)
+✔ après clôture, les résultats sont visibles des membres validés, et exacts (716.3574ms)
+✔ un membre ne voit des autres membres que ce que présente le bulletin ; un visiteur ne voit rien (22.2321ms)
+✔ le bulletin ne contient aucune information sur le votant (0.278ms)
+✔ le bureau choisit les postes du scrutin et leur nombre de sièges (13.3865ms)
+✔ avec plusieurs postes, le candidat choisit son poste (une candidature par scrutin) (41.4526ms)
+✔ un compte validé après l'ouverture du vote ne vote pas : la liste des votants est arrêtée (1328.649ms)
+✔ bulletin à plusieurs postes : nombre de choix limité aux sièges, vote blanc possible (366.8568ms)
+✔ une égalité pour le dernier siège est signalée, sans désigner de gagnant (57.545ms)
+✔ procès-verbal PDF après la clôture uniquement, avec empreinte des résultats (40.1371ms)
+✔ rappel de vote : annonce à tous avant le vote, relance des seuls non-votants pendant le vote (75.8735ms)
+✔ second tour en un clic : seuls les candidats à égalité, pour les sièges restants (10.6036ms)
+✔ le membre corrige ses coordonnées, pas son nom ni son e-mail (8.9097ms)
+✔ le bureau corrige la fiche complète d'un membre, et la modification est journalisée (366.0019ms)
+✔ le journal trace les décisions du bureau, jamais les votes, et seul le bureau le consulte (9.1547ms)
+✔ l'identité de l'organisme est publique (lue par l'interface) (2.2543ms)
+✔ mot de passe oublié : l'ancien mot de passe reste valable jusqu'à ce que le membre choisisse le nouveau avec son lien (1836.7032ms)
+✔ adresse sans compte : même réponse du site, et aucun e-mail envoyé (90.8188ms)
+✔ ancienneté des candidats : un an exigé à l’ouverture du vote, jamais pour voter (1709.0304ms)
+✔ ancienneté : un an jour pour jour suffit, à l’heure de Beijing (0.7342ms)
+✔ profil : « Autre » et ses variantes sont reconnus (0.3456ms)
+✔ profil « Autre » : précision obligatoire, dans le formulaire comme dans le fichier Excel (1428.555ms)
+✔ document officiel : exigé des candidats, jamais des votants, et verrouillé pendant l’examen (1272.9777ms)
+✔ demande de justificatif : en cas de doute, avec un motif, sans toucher au droit de vote (532.4302ms)
+✔ date d’ancienneté : formats acceptés, dates impossibles refusées (0.7882ms)
+✔ un nouveau lien annule le précédent ; un lien expiré ne sert plus (370.9899ms)
+✔ compte jamais activé : « mot de passe oublié » renvoie un lien d'activation ; compte refusé : rien (24.0304ms)
+✔ le bureau change l'adresse d'un membre : l'ancienne adresse est prévenue et ses liens ne servent plus (13.5475ms)
+✔ les anciennes routes de mot de passe provisoire et de demandes validées par le bureau ont disparu (4.925ms)
+✔ changer son mot de passe déconnecte ses autres appareils, pas celui utilisé (1318.1836ms)
+✔ un second compte de la même personne est signalé au bureau comme doublon possible (nom écrit dans un autre ordre compris) (623.352ms)
+✔ les échecs de connexion bloquent le compte visé, pas les autres membres du même réseau (3141.9885ms)
+✔ dates des documents et des e-mails : à l’heure de l’organisme, pas en UTC (0.9061ms)
+✔ journal : chaque décision du bureau a été exécutée dans ces tests et a réellement écrit au journal (18.7341ms)
+✔ mise en place : un scrutin ouvert et des votes dans un ordre aléatoire (18595.1495ms)
+✔ secret du vote, petit scrutin : bulletins et participations sont rangés par clé, pas par ordre d'arrivée (1.6919ms)
+✔ le nombre d'inscrits et l'empreinte des résultats ne changent plus après l'ouverture (623.8295ms)
+✔ un scrutin qui a reçu des votes ne peut pas être supprimé (2.273ms)
+✔ dates d'un scrutin : ni dans le passé, ni dans un futur absurde (9.2286ms)
+✔ indicatif mal formé : erreur 400, jamais de plantage (2.6736ms)
+✔ compte d'avant les liens (mot de passe provisoire) : l'identité de l'organisme reste lisible (605.3649ms)
+✔ un autre programme qui lit la base retarde sa réécriture, qui reprend seule dès qu'il la libère (2619.6912ms)
+✔ des échecs de connexion depuis une adresse ne bloquent pas le membre ailleurs (3380.7261ms)
+✔ se déconnecter rend la session inutilisable, même avec une copie du cookie (375.3422ms)
+✔ mot de passe de plus de 72 octets refusé (bcrypt ne lirait pas la fin) (607.1947ms)
+✔ un compte refusé par le bureau ne consulte plus les scrutins (297.5801ms)
+✔ pendant un vote, le bureau ne peut retirer personne de la liste des votants (967.1574ms)
+✔ double validation : une demande ne peut être confirmée que par un autre administrateur (338.2ms)
+✔ administrateurs nommés : créés et désactivés depuis le serveur, chacun signe ses actions au journal (2236.3065ms)
+✔ sauvegardes : jamais deux copies du même vote en cours, dont la comparaison révélerait un choix (410.0793ms)
+✔ droits du bureau : toutes ses routes sont fermées aux visiteurs et aux membres (304.3662ms)
+✔ connexions simultanées : le site répond toujours, et un lien ne sert qu’une fois (4150.4272ms)
+✔ campus : tous les membres se connectent en même temps depuis une seule adresse IP (9012.3531ms)
+✔ campus : 300 premières activations depuis une seule adresse IP (comptes sans mot de passe, liens d’activation) (2593.1695ms)
+✔ campus : 300 réinitialisations de mot de passe depuis une seule adresse IP (2416.1529ms)
+✔ campus : des essais en masse sur de nombreux comptes sont arrêtés, sans gêner un autre réseau (4471.6366ms)
+✔ page rechargée ou téléphone verrouillé pendant l’attente : la file ne s’allonge pas, et personne n’est bloqué (627.2346ms)
+﹣ droits : fichiers anciens trop ouverts, corrigés au démarrage (0.7407ms) # droits Unix
+✔ clôture : la sauvegarde finale remplace seule la copie faite pendant le vote, et elle est vérifiée (135.9334ms)
+✔ deux votes qui se chevauchent : la copie datée attend la fin du dernier, et le vote ouvert n’est pas recopié (227.3228ms)
+✔ base illisible : l’entretien n’arrête jamais le serveur (8.0806ms)
+✔ base lue par un autre programme à la clôture : alerte au bureau, puis réussite vérifiée dès qu’il la libère (112.0315ms)
+✔ un autre programme écrit dans la base (npm run admin…) : le vote attend son tour, il n’est pas refusé (661.5865ms)
+✔ sauvegarde abîmée ou impossible : l’ancienne copie est gardée, alerte au bureau, puis nouvel essai (230.2469ms)
+✔ documents : supprimés 90 jours après le dernier scrutin, jamais avant, ni pendant la préparation d’un autre (32.9473ms)
+✔ documents : PDF et images lus en entier ; abîmés, protégés ou porteurs d’un programme, ils sont refusés (5300.9253ms)
+✔ PDF : aucune action cachée ne passe, où qu’elle soit ; un document ordinaire passe (12302.1186ms)
+✔ contrôle des fichiers : vérifié au démarrage du serveur (1153.5971ms)
+✔ images : réécrites sans les données cachées (position GPS, texte ajouté après l’image) (163.0517ms)
+✔ Excel : taille réellement décompressée plafonnée, même si le fichier ment ; mémoire, durée et longueur limitées (8597.1957ms)
+✔ processus de contrôle : ni secret, ni base, ni écriture, ni autre programme (47.838ms)
+✔ antivirus : document infecté refusé à l’envoi, bloqué avant ouverture ; antivirus muet : rien ne passe (621.3104ms)
+✔ document ouvert par le bureau : page sans script, et sans les réglages qui empêchent Safari de l’afficher (211.4043ms)
+✔ document impossible à enregistrer : la demande du bureau reste, et aucun fichier ne traîne (267.1236ms)
+✔ envois répétés par un même membre : un à la fois, et limités (539.2163ms)
+✔ chaque texte de l'interface a sa traduction anglaise (14.9825ms)
+✔ chaque texte du serveur a sa traduction anglaise (32.7167ms)
+✔ les messages composés sont traduits, parties variables comprises (6.8655ms)
+✔ les erreurs suivent la langue de l'interface, puis celle du navigateur (2063.7454ms)
+✔ le membre choisit sa langue ; ses e-mails suivent, bilingues tant qu’il n’a pas choisi (1340.6926ms)
+✔ le journal du bureau se lit dans la langue de chaque lecteur, sans modifier ce qui est enregistré (433.5157ms)
+✔ organisation.json peut écrire ses textes dans chaque langue (3.3466ms)
+✔ la configuration de l’organisme ouvre l’inscription en ligne et exige un document de chaque membre (540.4638ms)
+✔ formulaire incomplet : refusé avec un message clair, sans rien créer ni compter dans les limites (55.8074ms)
+✔ le formulaire public n’accepte aucun fichier : seul un compte confirmé envoie un document (9.4479ms)
+✔ limite par adresse e-mail : seules les fiches valables comptent (21.9487ms)
+✔ inscription : compte en attente, sans document ni mot de passe, lien de confirmation par e-mail, sans reprendre ce que le visiteur a écrit (24.7214ms)
+✔ lien redemandé par « Mot de passe oublié » ou renvoyé par le bureau : toujours sans rien de ce que l’inconnu a écrit (54.6803ms)
+✔ messagerie en panne ou limite d’envoi atteinte : le bureau est alerté, et les messages utiles repartent seuls (1799.0074ms)
+✔ une adresse déjà inscrite reçoit la même réponse ; rien ne change, seul son titulaire est prévenu (27.0406ms)
+✔ adresse confirmée, puis document envoyé depuis « Mon compte » : le bureau valide seulement alors, et le membre est prévenu (801.965ms)
+✔ scrutins, candidats, résultats et procès-verbal : seulement une fois le compte validé par le bureau (917.857ms)
+✔ un refus est annoncé au membre qui a confirmé son adresse, jamais à une adresse non vérifiée (255.7783ms)
+✔ le bureau crée ou importe des comptes : en attente du document, validés seulement avec lui (2126.819ms)
+✔ une inscription jamais confirmée disparaît ; le bureau peut aussi la supprimer (51.1185ms)
+✔ trop d’inscriptions non confirmées : le formulaire attend, et le bureau est alerté (44.6399ms)
+✔ le message de confirmation suit la langue choisie sur le site (29.5852ms)
+✔ un incident pendant l’enregistrement ne crée rien et n’envoie aucun e-mail (111.366ms)
+✔ journal : chaque décision et sa ligne sont enregistrées ensemble, avec auteur, cible et motif (3927.4012ms)
+✔ décision impossible à valider, ou disque plein : tout est annulé, et la suivante est enregistrée (6.978ms)
+✔ l'identité de l'organisme vient de organisation.json (683.0408ms)
+✔ profils, ville et téléphones suivent la configuration (7.5445ms)
+✔ modèle Excel et message de bienvenue au nom de l’organisme (144.4278ms)
+✔ un profil libre s’enregistre en base (3.2774ms)
+✔ sans inscription en ligne ni document exigé : le bureau crée des comptes validés, la page d’inscription n’existe pas (48.0405ms)
+✔ libellés par défaut et mots de passe propres à l’organisme, sans rien de l’AESGB dans le code (59.5525ms)
+✔ pays de résidence : liste ISO complète, noms dans chaque langue, nom ou code accepté, code enregistré (13.3934ms)
+✔ pays dans le fichier Excel (nom ou code, case vide = défaut) et au journal du bureau, dans chaque langue (3937.7045ms)
+✔ pays par défaut inconnu dans organisation.json : le serveur refuse de démarrer, avec un message clair (80.8436ms)
+✔ noms chinois, pular, vietnamiens… : imprimés en entier, sur la ligne de leurs voix et dans leur colonne (1529.4624ms)
+✔ même nom écrit autrement (accent séparé, espace fine, signe invisible) : imprimé exactement comme l’écriture ordinaire (117.5945ms)
+✔ alphabet que le document ne connaît pas : signalé par « □ » et une phrase, jamais par d’autres lettres (94.0233ms)
+✔ le bureau est prévenu avant l’ouverture, et le nom corrigé dans la fiche l’est aussi sur le bulletin (976.0149ms)
+✔ ADMIN_EMAIL avec majuscules ou espaces : l’administrateur peut se connecter (747.4461ms)
+✔ la durée de réponse ne révèle pas qu’un compte existe mais n’est pas activé (2186.9109ms)
+✔ mot de passe actuel : pas d’essais illimités avec une session volée (4333.2099ms)
+✔ limite par compte : la même adresse écrite autrement compte pour le même compte (3932.1397ms)
+✔ adresse e-mail : ni nom, ni commentaire, ni écriture détournée d’une même adresse ; tous les alphabets acceptés (62.1212ms)
+✔ noms et titres : une seule ligne, sans caractère invisible ni inversion du sens d’écriture (0.4053ms)
+✔ aucun compteur de tentatives dans les en-têtes : il dirait qu’une adresse vient de servir (2.6358ms)
+✔ mots de passe trop faciles à deviner : refusés, au premier choix comme au changement (1066.1007ms)
+✔ bulletin mal formé : refusé, jamais enregistré comme un vote blanc (11.4469ms)
+✔ clôture : à l’instant exact de la fin, le vote est fermé (0.2496ms)
+✔ requêtes mal formées : erreur 400 claire, jamais une erreur interne (1070.6039ms)
+✔ clé des sessions : jamais courte, et un fichier resté vide est refait (314.3789ms)
+﹣ fichiers de données : lisibles par le seul compte du serveur (0.1255ms) # droits Unix
+✔ secret du vote : sur plusieurs pages et après une vraie clôture, le contenu du fichier ne dépend pas de l’ordre des votes (11293.5303ms)
+✔ sans ADMIN_PASSWORD, le mot de passe de l'administrateur est aléatoire et à changer ; sans ADMIN_EMAIL, l'adresse de contact (1265.9164ms)
+✔ en-têtes de protection sur les pages et sur l’API (61.7993ms)
+✔ une requête envoyée depuis un autre site est refusée (471.0499ms)
+✔ les fichiers internes ne sont jamais servis (14.8024ms)
+ℹ tests 160
+ℹ suites 0
+ℹ pass 158
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 38185.7272
+
+=== npm run test:repetition ===
+Machine : Node v26.15.0, win32 10.0.26300 ; antivirus : aucun
+✔ contrôle des fichiers (images, PDF, Excel) : il fonctionne sur cette machine
+
+1. Comptes
+✔ second administrateur : aucun droit avant d’avoir remplacé son mot de passe provisoire
+✔ import Excel : 11 comptes créés
+✔ comptes importés en attente de leur document : 11
+✔ inscription en ligne (fiche seule, sans fichier), puis adresse confirmée avec le lien transmis par le bureau ; le document suit
+✔ activation : 12 membres ont choisi leur mot de passe avec leur lien
+
+2. Documents, validation des comptes et candidats
+✔ 12 documents envoyés ; celui que le bureau ouvre est identique
+✔ validation finale par le bureau : 12 comptes validés après examen de leur document
+✔ deux postes, cinq candidats
+
+3. Vote et sauvegardes (npm run backup lancé à chaque étape)
+✔ 0 votant(s) : une copie créée
+✔ 1 votant(s) : sauvegarde reportée, copie précédente inchangée
+✔ 9 votant(s) : sauvegarde reportée, copie précédente inchangée
+✔ 10 votant(s) : copie remplacée, toujours une seule
+✔ second vote du même membre refusé
+✔ aucun résultat visible par le bureau avant la clôture
+
+4. Clôture par deux administrateurs
+  journal temporaire (WAL), après le dernier vote : 0 octet(s)
+  journal temporaire (WAL), dès la réponse à la demande : 16512 octet(s)
+✔ demande acceptée, confirmée par l’autre personne seulement
+✔ journal temporaire (WAL), dès la réponse à la confirmation : 0 octet(s)
+✔ vote refusé après la clôture
+✔ contrôle du vidage et sauvegarde finale faits par le serveur seul, 7 s après la clôture
+✔ la copie faite pendant le vote a disparu, une copie datée la remplace (vote-20261224-0148.db)
+✔ journal temporaire (WAL), après ces opérations : 0 octet(s)
+✔ aucune alerte pour le bureau
+✔ résultats exacts : 12 votants sur 12, chaque voix et chaque vote blanc retrouvés, poste par poste
+✔ pour chaque poste : inscrits = votants + abstentions, blancs + exprimés = votants, pourcentages exacts
+✔ aucune erreur dans la console du serveur
+
+5. Restauration complète dans un dossier vide
+✔ mêmes résultats, même empreinte
+✔ 5 documents sur 5 relus, identiques
+✔ journal du bureau : 26 lignes sur 26, identiques (date, auteur, action et détail)
+✔ aucune erreur dans la console du serveur
+✔ base restaurée : contrôle d’intégrité SQLite et clés étrangères corrects
+
+RÉSULTAT : répétition réussie, du premier compte à la restauration.
+
+=== Les mêmes tests, puis la même répétition, avec Node v24.22.2 ===
+﹣ droits : fichiers anciens trop ouverts, corrigés au démarrage (0.9726ms) # droits Unix
+﹣ fichiers de données : lisibles par le seul compte du serveur (0.0666ms) # droits Unix
+ℹ tests 160
+ℹ pass 158
+ℹ fail 0
+ℹ skipped 2
+Machine : Node v24.22.2, win32 10.0.26300 ; antivirus : aucun
+RÉSULTAT : répétition réussie, du premier compte à la restauration.
+
+=== Les mêmes tests, puis la même répétition, avec Node v22.23.5 ===
+﹣ droits : fichiers anciens trop ouverts, corrigés au démarrage (1.4044ms) # droits Unix
+﹣ fichiers de données : lisibles par le seul compte du serveur (0.1037ms) # droits Unix
+ℹ tests 160
+ℹ pass 158
+ℹ fail 0
+ℹ skipped 2
+Machine : Node v22.23.5, win32 10.0.26300 ; antivirus : aucun
+RÉSULTAT : répétition réussie, du premier compte à la restauration.
+
+=== Répétition avec CLAMAV, devant un FAUX antivirus qui répond toujours « sain » (essai du dialogue, pas de la détection) ===
+Machine : Node v26.15.0, win32 10.0.26300 ; antivirus : 127.0.0.1:33100
+✔ antivirus : il répond
+RÉSULTAT : répétition réussie, du premier compte à la restauration.
+
+=== npm run test:navigateur ===
+54 pages vérifiées, 35 textes piégés, tous affichés tels quels : aucun script exécuté, aucune balise créée. [37 s]
+Documents : un PDF et une photo ouverts par le bureau, et le procès-verbal, s’affichent avec les protections de l’application. [40 s]
+Inscription en ligne : fiche sans aucun fichier, envoi impossible tant qu’un champ obligatoire manque, réponse perdue signalée ; après l’activation, seul « Mon compte » s’ouvre et demande le document (scrutins visibles après la validation), photo trop lourde réduite par la page puis acceptée. Réseau coupé pendant la connexion et le vote : message clair, choix conservé, un seul bulletin enregistré ; longue attente coupée : la page redemande seule. [48 s]
+
+=== npm run test:charge -- 300 partage ===
+Conditions : 300 membres, UNE SEULE adresse IP, tous lancés en 36 ms, 2 envois du vote chacun
+Machine    : Node v26.15.0, win32, 13th Gen Intel(R) Core(TM) i5-13500H (16 cœurs)
+Connexions : {"200":300}
+Reprises   : 0 connexions réessayées (file d'attente du système pleine)
+Attente    : médiane 34.2 s, maximum 67.6 s ; durée totale 67.7 s
+Votes      : {"200":300,"409":300} (200 = accepté, 409 = doublon refusé)
+Base       : 300 participations, 600 bulletins (2 postes)
+Autres visiteurs pendant ce temps : 101 pages demandées, réponse la plus lente 213 ms
+RÉSULTAT   : chaque membre a pu voter, exactement une fois.
+
+=== npm run test:charge -- 300 distinct ===
+Conditions : 300 membres, une adresse IP par membre, tous lancés en 42 ms, 2 envois du vote chacun
+Machine    : Node v26.15.0, win32, 13th Gen Intel(R) Core(TM) i5-13500H (16 cœurs)
+Connexions : {"200":300}
+Reprises   : 0 connexions réessayées (file d'attente du système pleine)
+Attente    : médiane 34.0 s, maximum 67.5 s ; durée totale 67.5 s
+Votes      : {"200":300,"409":300} (200 = accepté, 409 = doublon refusé)
+Base       : 300 participations, 600 bulletins (2 postes)
+Autres visiteurs pendant ce temps : 101 pages demandées, réponse la plus lente 222 ms
+RÉSULTAT   : chaque membre a pu voter, exactement une fois.
+
+=== npm run test:charge -- 300 partage activation ===
+Conditions : 300 membres, UNE SEULE adresse IP, PREMIÈRE ACTIVATION, tous lancés en 38 ms, 2 envois du vote chacun
+Machine    : Node v26.15.0, win32, 13th Gen Intel(R) Core(TM) i5-13500H (16 cœurs)
+Activations: {"200":300}
+Reprises   : 0 connexions réessayées (file d'attente du système pleine)
+Attente    : médiane 34.1 s, maximum 67.7 s ; durée totale 67.7 s
+Votes      : {"200":300,"409":300} (200 = accepté, 409 = doublon refusé)
+Base       : 300 participations, 600 bulletins (2 postes)
+Autres visiteurs pendant ce temps : 101 pages demandées, réponse la plus lente 185 ms
+RÉSULTAT   : chaque membre a pu voter, exactement une fois.
+
+=== npm run test:charge -- 300 partage rechargement ===
+Conditions : 300 membres, UNE SEULE adresse IP, tous lancés en 39 ms, 2 envois du vote chacun
+Machine    : Node v26.15.0, win32, 13th Gen Intel(R) Core(TM) i5-13500H (16 cœurs)
+Connexions : {"200":300}
+Reprises   : 0 connexions réessayées (file d'attente du système pleine), 515 attentes coupées puis redemandées
+Attente    : médiane 35.0 s, maximum 68.4 s ; durée totale 68.4 s
+Votes      : {"200":300,"409":300} (200 = accepté, 409 = doublon refusé)
+Base       : 300 participations, 600 bulletins (2 postes)
+Autres visiteurs pendant ce temps : 103 pages demandées, réponse la plus lente 211 ms
+RÉSULTAT   : chaque membre a pu voter, exactement une fois.
+
+=== npm run test:charge -- 300 partage coupure ===
+Conditions : 300 membres, UNE SEULE adresse IP, tous lancés en 40 ms, 2 envois du vote chacun
+Machine    : Node v26.15.0, win32, 13th Gen Intel(R) Core(TM) i5-13500H (16 cœurs)
+Connexions : {"200":300}
+Reprises   : 0 connexions réessayées (file d'attente du système pleine), 33 attentes coupées puis redemandées
+Attente    : médiane 34.0 s, maximum 67.6 s ; durée totale 67.7 s
+Votes      : {"200":300,"409":300} (200 = accepté, 409 = doublon refusé)
+Base       : 300 participations, 600 bulletins (2 postes)
+Autres visiteurs pendant ce temps : 101 pages demandées, réponse la plus lente 215 ms
+RÉSULTAT   : chaque membre a pu voter, exactement une fois.
+
+=== npm audit ===
+found 0 vulnerabilities

@@ -1,0 +1,27 @@
+Bonjour, pour mettre en ligne l'application de vote de l'AESGB, merci de répondre à ces questions (un numéro par réponse) :
+
+1. Le nom officiel est-il bien « Association des Étudiants et Stagiaires Guinéens de Beijing » (AESGB) ? Et en anglais « Association of Guinean Students and Trainees in Beijing » ?
+
+2. Quels postes seront élus ? Liste actuelle : Président, Vice-président, Secrétaire général, Trésorier, Secrétaire à l'organisation, Secrétaire aux affaires sociales, Secrétaire à la communication. À ajouter, retirer ou renommer ?
+
+3. Date prévue de l'élection, et combien de membres environ voteront ?
+
+4. Qui sera l'administrateur principal du site (nom et adresse e-mail) ? Qui d'autre au bureau doit avoir un accès administrateur ?
+
+5. Quelle adresse e-mail de l'association enverra les liens d'activation aux membres (Gmail, QQ, 163…) ? Ne m'envoyez PAS son mot de passe par SMS : on le configurera ensemble.
+
+6. Avez-vous déjà un nom de domaine (ex. vote.aesgb.org) et un serveur ? Sinon, voulez-vous que je vous propose une solution ?
+
+7. Qui préparera la liste des membres en Excel (nom, e-mail, téléphone, WeChat) ? Tous les membres ont-ils une adresse e-mail qu'ils consultent ?
+
+8. Les membres sont-ils seulement des étudiants et des stagiaires, ou faut-il d'autres catégories ?
+
+9. Indicatifs de téléphone : Guinée (+224) et Chine (+86) suffisent-ils ?
+
+10. Langues : français et anglais suffisent-ils, ou faut-il aussi le chinois ?
+
+11. Couleurs du drapeau guinéen (rouge, jaune, vert) : d'accord ? Avez-vous un logo à mettre sur le site ?
+
+12. Le code sera publié sur GitHub en licence libre MIT pour que d'autres associations puissent le réutiliser, et il sera vérifié par un auditeur indépendant. Êtes-vous d'accord ?
+
+Merci !
