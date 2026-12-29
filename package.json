@@ -1,0 +1,41 @@
+{
+  "name": "aesgb-vote",
+  "version": "1.0.0",
+  "description": "Application de vote en ligne de l’Association des Étudiants et Stagiaires Guinéens de Beijing (AESGB)",
+  "private": true,
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node --no-warnings --env-file-if-exists=.env src/server.js",
+    "dev": "node --no-warnings --env-file-if-exists=.env --watch src/server.js",
+    "test": "node --no-warnings --test \"tests/**/*.test.js\"",
+    "test:navigateur": "node --no-warnings tests/navigateur.js",
+    "test:charge": "node --no-warnings tests/charge.js",
+    "test:repetition": "node --no-warnings tests/repetition.js",
+    "backup": "node --no-warnings --env-file-if-exists=.env scripts/backup.js",
+    "demo": "node --no-warnings scripts/demo.js",
+    "admin": "node --no-warnings --env-file-if-exists=.env scripts/admin.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "author": "Boubacar BALDE",
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "fontkit": "^3.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.8",
+    "pdfjs-dist": "^6.5.438",
+    "pdfkit": "^0.21.0",
+    "sharp": "^0.35.6"
+  },
+  "overrides": {
+    "unzipper": "^0.12.5",
+    "uuid": "^11.1.1"
+  }
+}

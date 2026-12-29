@@ -1,0 +1,68 @@
+{
+  "sigle": "AESGB",
+  "nom": {
+    "fr": "Association des Étudiants et Stagiaires Guinéens de Beijing",
+    "en": "Association of Guinean Students and Trainees in Beijing"
+  },
+  "logo": "logo-aesgb.jpg",
+  "contact": { "email": "admin@aesgb.site", "wechat": "" },
+  "instance": { "fr": "bureau", "en": "executive board" },
+  "langues": ["fr", "en"],
+  "langue_par_defaut": "fr",
+  "couleurs": {
+    "principale": "#009460",
+    "bandeau": ["#ce1126", "#fcd116", "#009460"]
+  },
+  "ville_par_defaut": "Beijing",
+  "fuseau_horaire": "Asia/Shanghai",
+  "profils": {
+    "student": { "fr": "Étudiant", "en": "Student" },
+    "trainee": { "fr": "Stagiaire", "en": "Trainee" },
+    "other": { "fr": "Autre", "en": "Other" }
+  },
+  "profils_a_preciser": ["other"],
+  "etablissement": {
+    "fr": "Établissement (université ou lieu de stage)",
+    "en": "Institution (university or internship host)"
+  },
+  "etablissements_suggeres": "etablissements-chine.json",
+  "aide_nom": {
+    "fr": "Comme écrit sur votre passeport",
+    "en": "As written in your passport"
+  },
+  "aide_etablissement": {
+    "fr": "Tapez en anglais ou en chinois : Peking, 北京…",
+    "en": "Type in English or Chinese: Peking, 北京…"
+  },
+  "pays_telephone": [
+    { "indicatif": "+224", "pays": { "fr": "Guinée", "en": "Guinea" }, "exemple": "621 00 00 00" },
+    { "indicatif": "+86", "pays": { "fr": "Chine", "en": "China" }, "exemple": "138 0013 8000" }
+  ],
+  "whatsapp_exclus": ["+86"],
+  "anciennete_candidat": {
+    "mois": 12,
+    "depuis": { "fr": "Date d'arrivée en Chine (première admission)", "en": "Date of arrival in China (first admission)" }
+  },
+  "document_candidat": true,
+  "inscription_en_ligne": true,
+  "document_membre": true,
+  "documents_acceptes": {
+    "fr": "lettre d'admission, carte d'étudiant, badge, convention ou attestation de stage en cours de validité",
+    "en": "admission letter, student card, badge, internship agreement or certificate, still valid"
+  },
+  "matricule": {
+    "fr": "Matricule (学号) ou n° de stagiaire",
+    "en": "Student ID (学号) or trainee number"
+  },
+  "mots_de_passe_interdits": ["Conakry", "Pékin", "Peking", "Guinéen", "Guinéenne"],
+  "suppression_documents_jours": 90,
+  "postes_proposes": [
+    { "fr": "Président", "en": "President" },
+    { "fr": "Vice-président", "en": "Vice-President" },
+    { "fr": "Secrétaire général", "en": "Secretary General" },
+    { "fr": "Trésorier", "en": "Treasurer" },
+    { "fr": "Secrétaire à l'organisation", "en": "Secretary for Organisation" },
+    { "fr": "Secrétaire aux affaires sociales", "en": "Secretary for Social Affairs" },
+    { "fr": "Secrétaire à la communication", "en": "Secretary for Communication" }
+  ]
+}

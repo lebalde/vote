@@ -1,0 +1,8 @@
+# Mises à jour de sécurité des dépendances proposées automatiquement par GitHub
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
